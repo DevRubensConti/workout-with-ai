@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils';
 interface ExercisePickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (exercise: ExerciseSummary) => void;
+  onAdd: (exercise: ExerciseSummary) => void | boolean;
 }
 
 interface State {
@@ -104,7 +104,7 @@ export function ExercisePicker({
   ];
 
   function handleAdd(exercise: ExerciseSummary) {
-    onAdd(exercise);
+    if (onAdd(exercise) === false) return;
     setAdded((current) => ({
       ...current,
       [exercise.id]: (current[exercise.id] ?? 0) + 1,

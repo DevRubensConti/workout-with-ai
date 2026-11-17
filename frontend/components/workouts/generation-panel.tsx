@@ -21,7 +21,9 @@ export function GenerationPanel({ info, mode }: GenerationPanelProps) {
   const origin =
     info.generator === 'gemini'
       ? `Personalizado pelo Google Gemini${info.model ? ` (${info.model})` : ''}, usando as referências do gerador.`
-      : 'Gerado por regras baseadas em evidências.';
+      : info.generator === 'ollama'
+        ? `Personalizado pelo Ollama${info.model ? ` (${info.model})` : ''}, usando as referências do gerador.`
+        : 'Gerado por regras baseadas em evidências.';
 
   return (
     <Card className="border-primary/30">
@@ -124,6 +126,10 @@ export function GenerationPanel({ info, mode }: GenerationPanelProps) {
                     [{reference.id}]
                   </span>{' '}
                   {reference.text}
+                  {reference.kind && ` Tipo: ${reference.kind}.`}
+                  {reference.doi && ` DOI: ${reference.doi}.`}
+                  {reference.population_note &&
+                    ` Nota de população/limitação: ${reference.population_note}`}
                 </li>
               ))}
             </ol>

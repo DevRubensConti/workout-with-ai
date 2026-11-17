@@ -6,10 +6,17 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import { WorkoutBuilder } from '@/components/workouts/workout-builder';
+import { AiProviderSelector } from '@/components/workouts/ai-provider-selector';
+import { ExercisePicker } from '@/components/workouts/exercise-picker';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { ApiError, apiFetch } from '@/lib/api';
-import { muscleLabel } from '@/lib/exercises';
+import {
+  equipmentLabel,
+  muscleLabel,
+  type ExerciseCatalogResponse,
+  type ExerciseSummary,
+} from '@/lib/exercises';
 import {
   AUTO_STYLE_BY_DAYS,
   AVOID_MUSCLES,
@@ -29,6 +36,7 @@ import {
 import type { Draft } from '@/lib/workouts';
 import { cn } from '@/lib/utils';
 import type { TrainingProfile } from '@/lib/training-profile';
+import { AI_PROVIDER_LABELS, type AiProvider } from '@/lib/ai-provider';
 
 interface Generated {
   draft: Draft;
@@ -133,6 +141,35 @@ export function GenerateFlow() {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileAttempt, setProfileAttempt] = useState(0);
   const [consent, setConsent] = useState(false);
+  const [provider, setProvider] = useState<AiProvider>('gemini');
+  const [equipment, setEquipment] = useState<string[]>([]);
+  const [equipmentError, setEquipmentError] = useState<string | null>(null);
+  const [equipmentAttempt, setEquipmentAttempt] = useState(0);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [preferred, setPreferred] = useState<ExerciseSummary[]>([]);
+  const providerLabel = AI_PROVIDER_LABELS[provider];
+
+  useEffect(() => {
+    if (provider !== 'ollama') return;
+    const controller = new AbortController();
+    apiFetch<ExerciseCatalogResponse>('/exercises?page_size=1', {
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setEquipment(data.filters.equipment);
+        setEquipmentError(null);
+      })
+      .catch((caught: unknown) => {
+        if (!controller.signal.aborted)
+          setEquipmentError(
+            caught instanceof Error
+              ? caught.message
+              : 'Falha ao carregar equipamentos.'
+          );
+      });
+    return () => controller.abort();
+  }, [provider, equipmentAttempt]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -185,8 +222,13 @@ export function GenerateFlow() {
         method: 'POST',
         body: {
           ...input,
+          available_equipment:
+            provider === 'ollama' ? input.available_equipment : null,
+          preferred_exercise_ids:
+            provider === 'ollama' ? input.preferred_exercise_ids : [],
           ai_consent: consent,
-          consent_version: 'gemini-training-v1',
+          provider,
+          consent_version: `${provider}-training-v1`,
         },
       });
       setGenerated({ draft: draftFromGenerated(plan), plan, input });
@@ -245,11 +287,21 @@ export function GenerateFlow() {
           <Sparkles className="text-primary size-6" /> Gerar treino
         </h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          O Gemini adapta um plano-base usando suas respostas, seu perfil e as
+          A IA adapta um plano-base usando suas respostas, seu perfil e as
           mesmas referências científicas do gerador. Você revisa o treino final
           antes de salvar.
         </p>
       </div>
+
+      <AiProviderSelector
+        value={provider}
+        disabled={generating}
+        onChange={(value) => {
+          setProvider(value);
+          setConsent(false);
+          setError(null);
+        }}
+      />
 
       <Section title="Seu perfil de treino">
         {profileLoading ? (
@@ -284,10 +336,10 @@ export function GenerateFlow() {
 
       <Section title="Exercícios disponíveis para a IA">
         <p className="text-muted-foreground text-sm">
-          O Gemini recebe todos os exercícios que você deixou habilitados no
-          catálogo, inclusive os de outros níveis. Cabe à IA considerar sua
-          experiência e preferências. Exercícios desabilitados não são enviados
-          nem aceitos na resposta.
+          O provedor selecionado recebe todos os exercícios que você deixou
+          habilitados no catálogo, inclusive os de outros níveis. Cabe à IA
+          considerar sua experiência e preferências. Exercícios desabilitados
+          não são enviados nem aceitos na resposta.
         </p>
         <Link href="/exercises" className="text-primary underline">
           Escolher exercícios habilitados
@@ -496,24 +548,144 @@ export function GenerateFlow() {
         />
       </Section>
 
+      {provider === 'ollama' && (
+        <Section
+          title="Candidatos para o Ollama"
+          hint="O backend seleciona alternativas por dia, nível e movimento. O texto livre não é convertido em filtros. Queixas não excluem exercícios automaticamente."
+        >
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={input.available_equipment !== null}
+              onChange={(event) =>
+                patch({ available_equipment: event.target.checked ? [] : null })
+              }
+            />
+            Limitar aos equipamentos que eu selecionar (peso do corpo sempre
+            incluído)
+          </label>
+          {equipmentError && (
+            <div role="alert" className="text-destructive text-sm">
+              {equipmentError}{' '}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEquipmentAttempt((value) => value + 1)}
+              >
+                Tentar novamente
+              </Button>
+            </div>
+          )}
+          {input.available_equipment !== null && (
+            <div
+              role="group"
+              aria-label="Equipamentos disponíveis"
+              className="flex flex-wrap gap-2"
+            >
+              {equipment
+                .filter((value) => value !== 'body only')
+                .map((value) => (
+                  <Chip
+                    key={value}
+                    selected={
+                      input.available_equipment?.includes(value) ?? false
+                    }
+                    onToggle={() =>
+                      patch({
+                        available_equipment: toggle(
+                          input.available_equipment ?? [],
+                          value
+                        ),
+                      })
+                    }
+                  >
+                    {equipmentLabel(value)}
+                  </Chip>
+                ))}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              disabled={preferred.length >= 10}
+              onClick={() => setPickerOpen(true)}
+            >
+              Priorizar exercícios ({preferred.length}/10)
+            </Button>
+            {preferred.map((exercise) => (
+              <button
+                type="button"
+                key={exercise.id}
+                aria-label={`Remover preferência por ${exercise.name}`}
+                className="bg-muted rounded-full px-3 py-1 text-sm"
+                onClick={() => {
+                  const next = preferred.filter(
+                    (item) => item.id !== exercise.id
+                  );
+                  setPreferred(next);
+                  patch({
+                    preferred_exercise_ids: next.map((item) => item.id),
+                  });
+                }}
+              >
+                {exercise.name} ×
+              </button>
+            ))}
+          </div>
+          <p className="text-muted-foreground text-xs">
+            Os preferidos precisam estar habilitados e ser compatíveis com o
+            nível, os equipamentos e a divisão. A IA não é obrigada a
+            prescrevê-los.
+          </p>
+          <ExercisePicker
+            open={pickerOpen}
+            onOpenChange={setPickerOpen}
+            onAdd={(exercise) => {
+              if (!exercise.enabled_for_ai) {
+                toast.error(
+                  'Habilite este exercício no catálogo antes de priorizá-lo.'
+                );
+                return false;
+              }
+              if (preferred.some((item) => item.id === exercise.id))
+                return false;
+              if (preferred.length >= 10) {
+                toast.error('Escolha até 10 exercícios preferidos.');
+                return false;
+              }
+              const next = [...preferred, exercise];
+              setPreferred(next);
+              patch({ preferred_exercise_ids: next.map((item) => item.id) });
+            }}
+          />
+        </Section>
+      )}
+
       <Section
         title="Consentimento para uso de IA"
-        hint="O Google Gemini receberá idade, peso, altura, respostas, preferências e queixas (que podem incluir dados de saúde). Não enviamos seu nome, email, senha ou histórico de treinos."
+        hint={`${providerLabel} receberá idade, peso, altura, respostas, preferências e queixas (que podem incluir dados de saúde). Não enviamos seu nome, email, senha ou histórico de treinos.`}
       >
         <p className="text-muted-foreground text-sm">
           A IA pode errar e pode solicitar avaliação profissional em vez de
           montar um treino. Ao salvar, o questionário, as justificativas e as
           informações da geração ficam junto do treino; as medidas físicas
-          permanecem no perfil. Consulte os{' '}
-          <a
-            href="https://ai.google.dev/gemini-api/terms"
-            target="_blank"
-            rel="noreferrer"
-            className="underline"
-          >
-            termos do Gemini
-          </a>{' '}
-          sobre o tratamento dos dados pelo provedor.
+          permanecem no perfil.{' '}
+          {provider === 'gemini' ? (
+            <>
+              Consulte os{' '}
+              <a
+                href="https://ai.google.dev/gemini-api/terms"
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                termos do Gemini
+              </a>{' '}
+              sobre o tratamento dos dados pelo provedor.
+            </>
+          ) : (
+            'O processamento ocorrerá no serviço Ollama configurado no backend, que pode estar em outro servidor. O administrador deve garantir a proteção dos dados e desabilitar recursos cloud nesse serviço.'
+          )}
         </p>
         <label className="bg-primary/5 flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm">
           <input
@@ -523,8 +695,8 @@ export function GenerateFlow() {
             onChange={(event) => setConsent(event.target.checked)}
             className="accent-primary mt-0.5 size-5 shrink-0"
           />
-          Autorizo o envio dos dados descritos ao Google Gemini para gerar este
-          treino.
+          Autorizo o envio dos dados descritos ao {providerLabel} para gerar
+          este treino.
         </label>
       </Section>
 
@@ -554,7 +726,10 @@ export function GenerateFlow() {
             !!profileError
           }
         >
-          <Sparkles /> {generating ? 'Gemini gerando…' : 'Gerar treino com IA'}
+          <Sparkles />{' '}
+          {generating
+            ? `${provider === 'gemini' ? 'Gemini' : 'Ollama'} gerando…`
+            : 'Gerar treino com IA'}
         </Button>
       </div>
     </div>

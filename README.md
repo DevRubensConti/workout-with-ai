@@ -94,6 +94,27 @@ Publique tambem as alteracoes de ambiente do backend. O login deve chamar
 da API diretamente. Limpe os cookies antigos dos dois sites e entre novamente.
 Somente alterar `SameSite` nao resolve a ausencia do cookie no frontend.
 
+### Diagnostico de login e sessao
+
+- Uma resposta `401` de `/auth/me` invalida a sessao. Erros de infraestrutura
+  (como `502`/`503`) e falhas de rede exibem uma tela para tentar novamente,
+  sem apagar o cookie nem redirecionar como se a sessao tivesse expirado.
+- Ao abrir `/login?session=expired`, o proxy remove o cookie na propria
+  resposta da pagina, antes de um novo login. Nao ha logout assincrono na
+  tela de login que possa apagar a sessao recem-criada em conexoes lentas.
+- O prazo padrao e de 24 horas (`ACCESS_TOKEN_EXPIRE_MINUTES=1440`), sem
+  renovacao automatica. Uma expiracao real continua exigindo novo login.
+- Use sempre o mesmo endereco HTTPS. Cookies de um dominio nao acompanham
+  acessos por outro host, IP local ou navegador; trocar apenas Wi-Fi por
+  dados moveis nao deveria invalidar a sessao.
+- Se a falha persistir no Render, confira nos logs o status de `/auth/login`
+  e `/auth/me`, eventuais reinicializacoes e a consistencia das chaves entre
+  os servicos. Suspensao/cold start e falhas do banco sao hipoteses a
+  confirmar nos logs, nao indicacoes de senha incorreta. Nao registre senhas,
+  tokens nem o cabecalho `Cookie`.
+
+Regressao do fluxo no frontend: `node --test tests/auth.test.mjs`.
+
 ## Estrutura
 
 - `backend/src/auth/`: models, schemas, service, router, `require_permissions(...)`
@@ -133,8 +154,12 @@ não são repetidos. Sem músculos primários cadastrados, não há sugestões.
 Entre os candidatos equivalentes, têm preferência os de mesma mecânica,
 força e categoria e maior sobreposição de músculos secundários.
 
-O Gemini recebe o catálogo desses candidatos, o exercício original e a
-prescrição do treino atual, e retorna um pró e um contra por troca.
+O provedor de IA selecionado recebe o catálogo desses candidatos, o exercício
+original e a prescrição do treino atual, e retorna um pró e um contra por troca. Quando o
+treino foi gerado com queixas, a comparação também recebe somente as queixas e
+áreas estruturadas necessárias para reavaliar cada alternativa; o consentimento
+é solicitado antes do envio. Alternativas sem sinalização aparecem primeiro,
+mas a ausência de sinalização não garante segurança nem ausência de dor.
 Não recebe perfil pessoal, cargas, nomes livres do plano ou notas.
 São usadas as configurações existentes `GEMINI_API_KEY`, `GEMINI_MODEL`,
 `GEMINI_TIMEOUT_SECONDS`, `GEMINI_MAX_OUTPUT_TOKENS` e
@@ -151,6 +176,11 @@ clínica ou garantia de equivalência.
   o substituto. Atualiza também a ocorrência no plano, para os próximos treinos.
 - Séries, repetições e descanso são mantidos; carga, ritmo e notas específicos
   do exercício são limpos para revisão. Nenhuma carga é transferida automaticamente.
+- Uma possível relação do exercício com uma queixa é sinalizada no próprio item
+  do treino e permanece visível durante a execução. A sinalização é contextual,
+  não um diagnóstico ou contraindicação clínica; interrompa se houver dor ou piora.
+- A migração `0015` adiciona `workout_day_exercises.attention_reason`; aplique
+  `uv run alembic upgrade head` no backend antes de usar a nova versão.
 - Se todas as séries estiverem concluídas, a troca fica indisponível.
   Dias em andamento devem ser alterados pela tela da sessão, não pela consulta.
   Se o plano original foi excluído, a troca permanente não pode ser aplicada.
@@ -161,6 +191,30 @@ Endpoints autenticados com `workouts:write`:
 `POST /workouts/replacements/suggest` e `POST /workouts/replacements/apply`.
 O primeiro exige `ai_consent: true` e aceita contexto de rascunho, plano ou
 sessão. O segundo aceita plano/sessão, o candidato e a revisão retornada.
+
+## Compartilhar fichas na comunidade
+
+Uma ficha só aparece no catálogo após o dono confirmar a publicação. O catálogo
+e a cópia estão disponíveis para usuários autenticados com `workouts:read` e
+`workouts:write`, respectivamente. A prévia informa que ficam visíveis o nome,
+objetivo, nível, dias, exercícios e prescrições de séries, repetições, descanso
+e ritmo. Cargas-alvo, notas, alertas, histórico de sessões e metadados da IA não
+são publicados. O nome de perfil só aparece quando o perfil é público; nos
+demais casos, a autoria é exibida como “Membro da comunidade”.
+
+Editar uma ficha publicada atualiza o catálogo. Retirá-la remove a ficha da
+Comunidade, mas não apaga cópias que outros usuários já fizeram. Cada cópia é
+independente, começa arquivada e não altera o treino atual; cargas, notas e
+alertas não são copiados. Exercícios personalizados impedem a publicação.
+
+A migração `0016` adiciona o estado de publicação e a atribuição de cópias;
+aplique `uv run alembic upgrade head` no backend antes de usar a funcionalidade.
+Endpoints autenticados:
+
+- `PATCH /workouts/{id}/publication` publica ou retira uma ficha.
+- `GET /workouts/community` lista e pesquisa fichas, com `q`, `limit` e `offset`.
+- `GET /workouts/community/{id}` mostra somente os campos públicos da ficha.
+- `POST /workouts/community/{id}/copy` cria uma cópia independente arquivada.
 
 ## Critérios de demanda biomecânica
 
@@ -252,6 +306,10 @@ A listagem permite combinar categoria (por exemplo, Alongamento), grupo
 muscular, busca e status da revisão. As opções vêm do catálogo global;
 os filtros são aplicados antes da paginação e não alteram os totais globais.
 A API aceita `category` e `muscle_group` e retorna as opções em `filters`.
+O botão **Aprovar** na prévia permite registrar uma avaliação pendente como
+revisada, após confirmação, sem abrir os detalhes. Verifica a integridade e
+envia o hash do conteúdo consultado para impedir aprovações de dados alterados.
+Com a consulta aberta, use o formulário de revisão para não ignorar edições.
 As miniaturas na lista e a imagem na consulta abrem a galeria ampliada, com
 as posições disponíveis. **Consultar avaliação** expande os detalhes logo abaixo
 do exercício selecionado, com as notas e participações diretamente editáveis,
@@ -261,6 +319,22 @@ antes de registrar a revisão; sem alterações, a revisão permanece disponíve
 
 A revisão exige decisão e não altera as notas da original. A justificativa
 da revisão é opcional.
+Para revisar em lote apenas avaliações pendentes com as cinco regiões avaliadas,
+sem erros de validação e com todas as notas entre 0 e 3, use no diretório
+`backend`:
+
+```powershell
+uv run python -m src.scripts.bulk_review_low_demand_assessments
+uv run python -m src.scripts.bulk_review_low_demand_assessments --apply
+```
+
+O primeiro comando apenas lista candidatos. O segundo solicita e-mail e senha
+de um administrador com `exercises:manage`, exibe novamente os candidatos e
+exige confirmação digitando `APROVAR <quantidade>`. A API registra cada decisão
+individualmente e valida o hash do conteúdo; falhas são exibidas e retornam
+código diferente de zero. Para outra URL, use `--base-url` ou
+`WORKOUT_API_URL`. `--yes` pode ser combinado com `--apply` para dispensar
+somente a confirmação, mas o script ainda solicitará a senha.
 **Alterar notas** permite ajustar nota, participação e justificativa de cada
 região; justificativas por região e motivo da alteração são opcionais.
 O salvamento cria uma nova avaliação **manual,
@@ -384,29 +458,82 @@ foco, graficos, avisos, erros e dialogos.
 - Recuperação de senha: configure `MAIL_*`. Sem SMTP, em `development` o link
   aparece no log do backend.
 
-## Base social (migration 0004)
+## Perfis e amizades (migrations 0004 e 0017)
 
-- `user_profiles`: perfil opcional, separado do login, com username unico em
-  minusculas, nome de exibicao, bio, avatar e visibilidade. Por padrao e privado.
-  Usuarios existentes nao recebem um perfil automaticamente.
+- `user_profiles`: todos os usuarios recebem um perfil separado do login, com
+  username unico em minusculas, nome de exibicao, bio de ate 300 caracteres e
+  visibilidade. O avatar usa as iniciais do nome social. O cadastro
+  cria o perfil privado na mesma transacao. A migration `0017` cria perfis
+  privados para usuarios antigos sem perfil, preservando os perfis existentes.
+  O @ e o nome iniciais sao gerados sem expor o nome ou e-mail do cadastro.
+  Personalize-os em **Minha conta > Perfil na comunidade**.
+- `friendships`: amizade mutua, com um unico registro por par de membros.
+  Todo convite exige aprovacao do destinatario, inclusive em perfis publicos.
+  Alterar a privacidade nao aceita convites nem desfaz amizades. Amizades ja
+  aceitas sao preservadas. O remetente pode cancelar; o destinatario pode aceitar
+  ou recusar; qualquer amigo pode remover a amizade.
 - `user_follows`: relacao direcional unica com estado `pending` ou `accepted`.
-  `accepted_at` e obrigatorio apenas para seguidores aceitos.
+  Base legada, separada das amizades; nao e usada pelos novos endpoints.
 - `user_blocks`: bloqueios direcionais, sem permitir bloquear a si mesmo.
 - `user_locations`: uma unica localizacao aproximada por perfil, substituida a
   cada atualizacao, com `recorded_at` e `expires_at`. Sem historico de trajetos.
   O banco aceita apenas uma grade de 0.01 grau (aproximadamente 1,1 km em latitude;
   longitude varia com a latitude). Isso nao garante anonimato.
 
-As quatro tabelas tem RLS sem policies. Nao existem endpoints sociais ainda.
-Perfis abertos nao tornam treinos ou dados de login publicos.
+As tabelas sociais tem RLS sem policies. O backend usa uma conexao que ignora
+RLS e valida dono, permissao e bloqueios. Amizades e perfis publicos nao dao
+acesso a treinos privados, dados de login, perfil fisico ou localizacao.
 
-Regras obrigatorias na futura camada de services/API:
+Em **Comunidade > Membros e amizades**, busque qualquer perfil por nome de
+exibicao ou @ e clique no membro para abrir `/community/members/{username}`.
+Perfis publicos e privados aparecem na busca com nome, @, iniciais e visibilidade.
+Membros
+desativados, a propria conta e bloqueios em qualquer sentido sao excluidos.
+Os resultados e convites exibem somente @, nome social, visibilidade e estado
+da conexao, com paginacao. A interface tem abas de recebidos, enviados e amigos.
 
-- Seguir perfil aberto aceita imediatamente; perfil privado cria solicitacao.
-  Somente o destinatario pode aceitar/rejeitar; cancelar/deixar de seguir remove
-  a relacao. Alterar a visibilidade deve ter uma regra explicita para pendencias.
-- Bloquear remove solicitacoes e seguidores nas duas direcoes e impede novas
-  conexoes e descoberta entre os envolvidos, na mesma transacao.
+A pagina de perfil exibe cabecalho, contagem de amigos e acoes de amizade.
+A bio e a grade paginada de treinos publicados ficam visiveis para o proprio
+usuario, amigos aceitos ou qualquer membro quando o perfil e publico. Uma
+solicitacao pendente nao libera conteudo; remover a amizade revoga o acesso ao
+conteudo do perfil privado. O backend aplica a regra tambem no endpoint da grade.
+A contagem de treinos fica oculta quando o visitante nao pode ver o conteudo.
+Edite a bio e abra seu perfil em **Minha conta > Perfil na comunidade**.
+
+A privacidade do perfil e a publicacao dos treinos sao independentes.
+Um treino publicado continua disponivel no catalogo, por link e para copia,
+mesmo se o autor tornar o perfil privado. A grade do perfil nao inclui treinos
+nao publicados, mesmo para amigos ou para o dono; esses ficam em **Meus treinos**.
+Dados pessoais, cargas, notas e metadados privados nao aparecem na grade social.
+
+Antes de usar, execute `uv run alembic upgrade head` no backend e confirme
+`0017 (head)` com `uv run alembic current`.
+Esta atualizacao reutiliza a coluna `bio` existente desde `0004` e nao exige
+uma nova migration alem de `0017`.
+
+Endpoints autenticados com `profile:read` para consulta e `profile:write`
+para alteracoes:
+
+- `GET /social/profile` e `PUT /social/profile`: perfil do usuario logado,
+  incluindo `bio` opcional (omitir preserva o texto, `null` ou vazio limpa).
+- `GET /social/members?q=...&limit=20&offset=0`: encontrar membros.
+- `GET /social/members/{username}`: cabecalho e conteudo permitido do perfil.
+- `GET /social/members/{username}/plans?limit=20&offset=0`: treinos publicados
+  do perfil; exige tambem `workouts:read`. Retorna 403 para visitantes sem
+  acesso ao conteudo do perfil privado e 404 para membros inexistentes,
+  desativados ou bloqueados.
+- `GET /social/friendships?kind=friends|incoming|outgoing&limit=20&offset=0`:
+  amizades ou solicitacoes.
+- `POST /social/friendships` com `user_id`: enviar convite.
+- `POST /social/friendships/{id}/accept`: aceitar convite recebido.
+- `DELETE /social/friendships/{id}`: recusar, cancelar ou remover amizade.
+
+Bloqueios existentes impedem busca, envio e aceite. Ainda nao ha interface
+para criar bloqueios nem descoberta por localizacao. Regras para esses fluxos
+futuros:
+
+- Criar bloqueio deve remover solicitacoes e conexoes nas duas direcoes na
+  mesma transacao.
 - `nearby_enabled` inicia desligado e exige consentimento explicito. So buscar
   usuarios ativos, com consentimento e localizacao nao expirada, excluindo
   bloqueios nos dois sentidos. Perfis privados continuam exigindo aceite.
@@ -416,8 +543,6 @@ Regras obrigatorias na futura camada de services/API:
 - Desativar a descoberta deve apagar a localizacao na mesma transacao. A
   expiracao nao apaga registros sozinha: implementar limpeza periodica e definir
   a duracao de validade antes de habilitar a funcionalidade.
-- A API valida caracteres do username, autorizacao e privacidade; as constraints
-  nao substituem essas verificacoes. O backend usa uma conexao que ignora RLS.
 
 ## Catalogo de exercicios (migration 0005)
 
@@ -605,12 +730,110 @@ de revisao por um profissional de educacao fisica e conferencia nas fontes origi
 exclui musculos nem altera a prioridade nesse motor. Na rota por regras, a resposta
 avisa que o treino nao foi adaptado as queixas.
 
-### Treino final com Google Gemini
+### Provedores de IA e piloto administrativo com Ollama
+
+Gemini continua como padrao para todos. Administradores com a permissao
+`ai:ollama` podem escolher **Gemini ou Ollama** tanto na geracao de treinos
+quanto em **Trocar exercicio** (rascunho, plano e sessao). A autorizacao e
+verificada no backend usando o papel atual no banco; enviar `provider: "ollama"`
+como usuario comum responde `403`. Nao ha fallback nem retry automatico entre
+provedores. Falhas do Ollama nunca encaminham dados ao Google.
+
+Os transportes estao em `backend/src/workouts/ai_provider.py`; o planejamento
+e as validacoes locais continuam separados em `generator/ai_service.py` e
+`replacements/service.py`. Nao ha RAG nem fine-tuning nesta etapa.
+
+Configuracao **opcional** no ambiente do backend, sem alterar as variaveis Gemini:
+
+```dotenv
+OLLAMA_ENABLED=true
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen3:4b
+OLLAMA_TIMEOUT_SECONDS=180
+OLLAMA_CONTEXT_LENGTH=32768
+OLLAMA_MAX_OUTPUT_TOKENS=4096
+```
+
+Por padrao, `OLLAMA_ENABLED=false`. O modelo deve estar previamente baixado
+no servico Ollama; a aplicacao nao instala nem baixa modelos. `localhost`
+refere-se a maquina do **backend**, nao ao navegador. Um backend no Render
+nao acessa o Ollama do computador pessoal por esse endereco. Para o piloto,
+execute backend e Ollama na mesma maquina. Nao exponha a porta do Ollama
+publicamente; conexoes remotas exigem rede protegida e controles de acesso.
+Credenciais, query e fragmento nao sao aceitos em `OLLAMA_BASE_URL`.
+O transporte Ollama ignora proxies HTTP do ambiente e nao segue redirecionamentos.
+
+Configure `OLLAMA_NO_CLOUD=1` no ambiente do **processo Ollama** e reinicie esse
+servico. Isso nao e uma variavel do FastAPI. A aplicacao rejeita nomes de
+modelo terminados em `cloud`, mas nao consegue certificar a configuracao
+interna de um servico remoto. Auto-hospedagem nao garante privacidade por si so.
+
+Ollama recebe os mesmos tipos de dados do respectivo fluxo Gemini: perfil fisico,
+questionario e candidatos do catalogo na geracao; nas comparacoes recebe catalogo,
+prescricao minimizada e, quando disponivel, somente as queixas e areas estruturadas
+necessarias para reavaliar as alternativas. As medidas fisicas nao sao copiadas para
+os metadados.
+A interface identifica o destino e reinicia o consentimento ao trocar o
+provedor de geracao; nas comparacoes, trocar o provedor descarta as sugestoes
+anteriores e exige nova busca autorizada.
+
+`POST /workouts/generate-ai` aceita `provider: "gemini" | "ollama"` (padrao
+`"gemini"`) e exige `consent_version: "gemini-training-v1"` ou
+`"ollama-training-v1"` correspondente. `POST /workouts/replacements/suggest`
+aceita o mesmo `provider`, mantendo `ai_consent: true`. Respostas e metadados
+identificam o provedor e modelo; treinos Gemini antigos continuam legiveis.
+
+Ollama usa `/api/chat`, `stream: false`, `think: false` e schema JSON.
+Respostas incompletas, truncadas, grandes demais ou invalidas sao rejeitadas,
+sem salvar treino nem aplicar troca. As mesmas validacoes de dominio valem
+para ambos os provedores; isso nao comprova seguranca clinica.
+
+Na geracao, Gemini continua recebendo o catalogo **completo** habilitado e acessivel.
+Ollama recebe candidatos escolhidos deterministicamente pelo backend, nao os
+primeiros N resultados: por dia e musculo, ate tres alternativas por grupo curado,
+com prioridade para preferidos e diversidade de equipamentos. O nivel do exercicio
+nao pode superar o nivel informado. Dias com restricao de movimentos so recebem
+os respectivos grupos curados. Sem curadoria disponivel para um musculo, metadados
+de categoria, mecanica e forca podem fornecer alternativas, sem afirmar equivalencia
+a um movimento curado; preferidos classificados tambem podem entrar em dias irrestritos.
+
+O questionario Ollama aceita `available_equipment` (ausente/`null`: sem restricao;
+`[]`: somente peso do corpo; lista: equipamentos selecionados mais peso do corpo)
+e `preferred_exercise_ids` (ate dez UUIDs de exercicios habilitados e compativeis).
+Preferidos podem ultrapassar o limite de tres alternativas, mas a IA nao e obrigada
+a prescreve-los. Estas opcoes tambem estao na interface. Texto livre e queixas sao
+contexto para a IA, nao filtros deterministicos nem avaliacao de seguranca.
+Preferidos incompativeis ou falta de candidatos para um musculo impedem a chamada;
+grupos curados ausentes geram avisos. A resposta informa quantos candidatos foram
+enviados; o backend rejeita exercicios fora dos candidatos do respectivo dia.
+UUIDs e IDs de origem permanecem locais; a IA usa indices numericos.
+O catalogo e serializado como tabela com colunas explicitas para nao repetir
+os nomes dos campos em cada exercicio, preservando os metadados selecionados.
+Regras e fontes locais sao preservadas, sem busca de artigos na internet.
+
+Antes da chamada Ollama, ha um budget conservador: bytes UTF-8 da instrucao,
+do contexto compacto e do schema JSON nao
+podem ultrapassar `OLLAMA_CONTEXT_LENGTH - OLLAMA_MAX_OUTPUT_TOKENS - 512`.
+Essa verificacao nao e uma contagem exata de tokens e pode recusar entradas
+que caberiam. Entradas maiores respondem `503`, codigo `context_budget`,
+informando tamanho e orcamento, sem enviar dados nem cortar silenciosamente o contexto.
+Saturacao detectada no contador
+`prompt_eval_count` tambem rejeita a resposta. Modelos/tokenizadores customizados
+devem ser avaliados antes de uso. Os padroes do backend continuam sendo contexto
+8192 e saida 2048; eles podem ser insuficientes mesmo com candidatos. O exemplo
+acima reserva mais contexto e saida para testar treinos completos, mas nao garante
+capacidade para todo catalogo/questionario. Aumentar contexto pode esgotar VRAM; aumentar saida reduz
+o budget de entrada. Ajuste apenas apos testes, sem prometer desempenho em 8 GB.
+
+Use dados ficticios inicialmente. Os testes automatizados usam transportes
+HTTP simulados, sem requisicoes ao Ollama ou ao Google.
+
+### Treino final com Google Gemini (provedor padrao)
 
 Fluxo: **Minha conta > Perfil de treino** (idade, peso em kg e altura em cm) >
 questionario > consentimento > Gemini > validacao local > revisao > salvar.
 A IA recebe a divisao e metas do plano-base (sem uma lista curada obrigatoria),
-as regras do objetivo, as mesmas referencias R1-R9 de
+as regras do objetivo e as referencias correspondentes de
 `rules.py`, respostas, preferencias, queixas e dados fisicos. As referencias sao
 citacoes bibliograficas e resumos, nao o texto integral dos artigos nem uma busca
 automatica de literatura. Vincular uma justificativa a uma referencia nao prova
@@ -704,16 +927,28 @@ entre requisicoes. A API do aplicativo continua retornando `exercise_id` (UUID).
 A validacao local continua rejeitando indices invalidos, exercicios desconhecidos
 e desabilitados durante a geracao; nao ha substituicao por nome ou similaridade.
 A classificacao `role` e fornecida pela IA para exercicios fora da lista curada;
-quando ha classificacao curada, o servidor a valida. O plano pode ser gerado
+quando ha classificacao curada, o servidor usa esse valor como fonte de verdade.
+Divergencias entre `compound` e `isolation` sao corrigidas com registro no log,
+sem alterar a prescricao nem rejeitar todo o treino. Valores fora desses dois
+tipos continuam rejeitados pelo schema. O plano pode ser gerado
 mesmo sem nenhum exercicio da lista curada habilitado.
 As queixas sao avaliadas pela IA, sem exclusao deterministica por grupo muscular.
-Se ela solicitar avaliacao profissional, nenhum treino e apresentado como final.
+Para queixas localizadas sem sinais de alerta, a IA deve montar o plano e marcar
+individualmente os exercicios que possam reproduzir o movimento sintomatico.
+Essas sinalizacoes sao guardadas em `workout_day_exercises.attention_reason`,
+nao no catalogo compartilhado. A ausencia de uma sinalizacao nao confirma seguranca.
+Se a IA solicitar avaliacao profissional diante de sinais de alerta, nenhum treino
+e apresentado como final.
 Nao ha filtro por equipamento no servidor: equipamentos e outras preferencias
 em texto sao instrucoes ao modelo e devem ser conferidos na revisao.
 
 A resposta JSON e validada localmente: UUIDs habilitados e acessiveis, dias e ordem da divisao,
 ausencia de duplicatas no dia, limites de series/repeticoes/descanso, duracao
 estimada dentro do tempo disponivel e IDs de referencias conhecidos.
+O schema dos dois provedores restringe `reference_ids` aos IDs enviados no contexto.
+As citacoes nos textos, incluindo `attention_reason`, devem corresponder exatamente
+a essa lista, sem repeticoes. Fontes desconhecidas e divergencias continuam rejeitadas
+com codigo `references`; os logs registram contagens da divergencia, sem textos pessoais.
 O schema enviado ao Gemini omite `minItems`/`maxItems`, pois os limites das
 listas aninhadas podem provocar HTTP 400. Os limites de quantidade de dias,
 exercicios, justificativas, avisos e referencias continuam obrigatorios na
@@ -739,7 +974,7 @@ Para falhas HTTP do provedor, a mensagem identifica o codigo de origem:
 503 nesses casos. Nao repassa o corpo do erro do Google nem dados sensiveis.
 Rejeicoes locais (502) incluem um codigo seguro no erro e no log `motivo=...`,
 como `token_limit`, `schema_validation`, `day_structure`, `references`,
-`unknown_exercise`, `exercise_role` ou `session_duration`. Para erros de schema,
+`unknown_exercise` ou `session_duration`. Para erros de schema,
 o log informa somente nomes de campos conhecidos e quantidade de erros, sem
 valores, resposta bruta, IDs de exercicios ou caminhos arbitrarios.
 `token_limit` indica que o Gemini terminou com `MAX_TOKENS`, sem completar a

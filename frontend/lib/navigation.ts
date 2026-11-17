@@ -28,6 +28,12 @@ export const NAVIGATION_MENU: NavItem[] = [
     permissions: ['workouts:read'],
   },
   {
+    id: 'community',
+    label: 'Comunidade',
+    href: '/community',
+    permissions: ['workouts:read'],
+  },
+  {
     id: 'history',
     label: 'Histórico',
     href: '/history',

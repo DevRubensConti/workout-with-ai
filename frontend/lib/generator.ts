@@ -19,6 +19,8 @@ export interface GenerateInput {
   avoid_muscles: string[];
   preferences: string;
   complaint_details: string;
+  available_equipment: string[] | null;
+  preferred_exercise_ids: string[];
 }
 
 export interface GeneratedExercise {
@@ -33,6 +35,7 @@ export interface GeneratedExercise {
   reps_max: number;
   rest_seconds: number;
   notes?: string | null;
+  attention_reason?: string | null;
 }
 
 export interface GeneratedDay {
@@ -52,11 +55,14 @@ export interface WeeklyVolume {
 export interface Reference {
   id: string;
   text: string;
+  kind?: string | null;
+  doi?: string | null;
+  population_note?: string | null;
 }
 
 // Parte do resultado que é guardada junto do treino (ai_metadata).
 export interface AiInfo {
-  generator?: 'rules' | 'gemini';
+  generator?: 'rules' | 'gemini' | 'ollama';
   model?: string | null;
   prompt_version?: string | null;
   consent_version?: string | null;
@@ -236,6 +242,8 @@ export const DEFAULT_INPUT: GenerateInput = {
   avoid_muscles: [],
   preferences: '',
   complaint_details: '',
+  available_equipment: null,
+  preferred_exercise_ids: [],
 };
 
 export function draftFromGenerated(plan: GeneratedPlan): Draft {
@@ -264,6 +272,7 @@ export function draftFromGenerated(plan: GeneratedPlan): Draft {
         rest: String(exercise.rest_seconds),
         tempo: null,
         notes: exercise.notes ?? '',
+        attentionReason: exercise.attention_reason ?? '',
       })),
     })),
   };
@@ -279,7 +288,10 @@ export function extractAiInfo(metadata: unknown): AiInfo | null {
   const data = metadata as Record<string, unknown>;
   if (!Array.isArray(data.rationale)) return null;
   return {
-    generator: data.generator === 'gemini' ? 'gemini' : 'rules',
+    generator:
+      data.generator === 'gemini' || data.generator === 'ollama'
+        ? data.generator
+        : 'rules',
     model: typeof data.model === 'string' ? data.model : null,
     prompt_version:
       typeof data.prompt_version === 'string' ? data.prompt_version : null,

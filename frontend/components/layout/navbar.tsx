@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
   Sun,
   User,
+  Users,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import Link from 'next/link';
@@ -38,6 +39,7 @@ const mobileIcons = {
   home: House,
   exercises: Dumbbell,
   workouts: ClipboardList,
+  community: Users,
   history: History,
   'biomechanical-scale': SlidersHorizontal,
 };

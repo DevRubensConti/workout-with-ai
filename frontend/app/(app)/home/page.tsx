@@ -1,4 +1,4 @@
-import { Bot, ClipboardList, Dumbbell, TrendingUp } from 'lucide-react';
+import { Bot, ClipboardList, Dumbbell, TrendingUp, Users } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -26,6 +26,12 @@ const modules = [
     description: 'Crie e acompanhe as suas fichas de treino.',
     icon: ClipboardList,
     href: '/workouts',
+  },
+  {
+    title: 'Comunidade',
+    description: 'Encontre fichas compartilhadas e copie uma para seus treinos.',
+    icon: Users,
+    href: '/community',
   },
   {
     title: 'Progresso',

@@ -4,6 +4,7 @@ import { ArrowLeftRight, Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { ExerciseImageViewer } from '@/components/exercises/exercise-image-viewer';
+import { AiProviderSelector } from '@/components/workouts/ai-provider-selector';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -13,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { ApiError, apiFetch } from '@/lib/api';
 import { equipmentLabel, levelLabel } from '@/lib/exercises';
+import { AI_PROVIDER_LABELS, type AiProvider } from '@/lib/ai-provider';
 import type {
   AppliedReplacement,
   ReplacementContext,
@@ -48,6 +50,7 @@ export function ExerciseReplacement({
   const [loading, setLoading] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState('');
+  const [provider, setProvider] = useState<AiProvider>('gemini');
   const request = useRef<AbortController | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => () => request.current?.abort(), []);
@@ -74,7 +77,7 @@ export function ExerciseReplacement({
         '/workouts/replacements/suggest',
         {
           method: 'POST',
-          body: { context: currentContext, ai_consent: true },
+          body: { context: currentContext, ai_consent: true, provider },
           signal: controller.signal,
         }
       );
@@ -146,6 +149,7 @@ export function ExerciseReplacement({
         aria-label={`Trocar exercício: ${name}`}
         onClick={() => {
           setContext(null);
+          setProvider('gemini');
           setSuggestions(null);
           setError('');
           setLoading(false);
@@ -169,13 +173,27 @@ export function ExerciseReplacement({
             <DialogDescription>
               Compare até 3 alternativas com os mesmos músculos primários,
               equipamento e nível. A IA pode errar; confirme a adequação com um
-              profissional.
+              profissional. A ausência de sinalização não garante segurança ou
+              ausência de dor.
             </DialogDescription>
           </header>
+          <AiProviderSelector
+            value={provider}
+            disabled={loading || applying}
+            onChange={(value) => {
+              setProvider(value);
+              setContext(null);
+              setSuggestions(null);
+              setError('');
+            }}
+          />
           <p className="text-muted-foreground my-4 text-sm">
             Ao buscar, você autoriza o envio do catálogo e da prescrição do
-            treino atual ao Google Gemini. Seu perfil pessoal, cargas e notas
+            treino atual e das queixas/áreas informadas ao{' '}
+            {AI_PROVIDER_LABELS[provider]}. Seu perfil pessoal, cargas e notas
             não são enviados.
+            {provider === 'ollama' &&
+              ' O processamento ocorre no serviço configurado no backend; não necessariamente neste computador.'}
           </p>
           <p className="bg-muted mb-4 rounded-lg p-3 text-sm">
             {mode === 'draft'
@@ -203,11 +221,19 @@ export function ExerciseReplacement({
           </Button>
           {suggestions && (
             <div className="mt-4 space-y-3">
+              <p className="text-muted-foreground text-xs">
+                Comparação por {AI_PROVIDER_LABELS[suggestions.provider]}
+                {suggestions.model && ` · ${suggestions.model}`}
+              </p>
               {suggestions.message && (
                 <p role="status" className="text-muted-foreground text-sm">
                   {suggestions.message}
                 </p>
               )}
+              <p className="text-muted-foreground text-xs">
+                Uma opção sem sinalização é apenas uma opção para considerar;
+                interrompa se causar ou aumentar o incômodo.
+              </p>
               <ul className="space-y-3">
                 {suggestions.options.map((option) => (
                   <li
@@ -234,6 +260,16 @@ export function ExerciseReplacement({
                         </p>
                       </div>
                     </div>
+                    {option.attention_reason && (
+                      <p
+                        role="status"
+                        className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-sm text-amber-900 dark:text-amber-200"
+                      >
+                        <strong>Atenção:</strong> {option.attention_reason}{' '}
+                        Considere primeiro uma opção sem esta sinalização. A
+                        ausência de alerta não garante segurança.
+                      </p>
+                    )}
                     <p className="text-sm">
                       <strong>Pró da troca:</strong> {option.pro}
                     </p>

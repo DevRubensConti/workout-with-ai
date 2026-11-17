@@ -331,6 +331,11 @@ export function BiomechanicalAssessmentsAdmin({
   const [status, setStatus] = useState('pending');
   const [category, setCategory] = useState('');
   const [muscleGroup, setMuscleGroup] = useState('');
+  const [approving, setApproving] = useState<string | null>(null);
+  const [approvalError, setApprovalError] = useState<{
+    id: string;
+    message: string;
+  } | null>(null);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -346,6 +351,66 @@ export function BiomechanicalAssessmentsAdmin({
   if (muscleGroup) params.set('muscle_group', muscleGroup);
   if (exerciseId) params.set('exercise_id', exerciseId);
   const key = params.toString();
+
+  async function approve(id: string) {
+    setApproving(id);
+    setApprovalError(null);
+    try {
+      const detail = await apiFetch<AssessmentDetail>(`${endpoint}/${id}`, {
+        cache: 'no-store',
+      });
+      if (detail.review_status !== 'pending') {
+        setApprovalError({
+          id,
+          message: 'Esta avaliação já tem uma decisão. Atualize a listagem.',
+        });
+        setRetry((value) => value + 1);
+        return;
+      }
+      if (detail.validation_errors.length > 0) {
+        setApprovalError({ id, message: detail.validation_errors.join(' ') });
+        return;
+      }
+      if (
+        !window.confirm(
+          `Aprovar a avaliação de ${detail.exercise_name} como revisada? A decisão não poderá ser editada. Isso não representa aprovação clínica de segurança.`
+        )
+      )
+        return;
+      const saved = await apiFetch<AssessmentDetail>(
+        `${endpoint}/${id}/review`,
+        {
+          method: 'POST',
+          body: {
+            decision: 'reviewed',
+            notes: '',
+            content_hash: detail.content_hash,
+          },
+        }
+      );
+      setState((current) =>
+        current?.data
+          ? {
+              ...current,
+              data: {
+                ...current.data,
+                items: current.data.items.map((item) =>
+                  item.id === id
+                    ? { ...item, review_status: saved.review_status }
+                    : item
+                ),
+              },
+            }
+          : current
+      );
+      toast.success('Avaliação aprovada como revisada.');
+      setRetry((value) => value + 1);
+    } catch (error: unknown) {
+      setApprovalError({ id, message: errorMessage(error) });
+    } finally {
+      setApproving(null);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -580,8 +645,23 @@ export function BiomechanicalAssessmentsAdmin({
                       ))}
                     </dl>
                   </div>
+                  {item.review_status === 'pending' && (
+                    <Button
+                      type="button"
+                      disabled={approving !== null || selected === item.id}
+                      title={
+                        selected === item.id
+                          ? 'Use Registrar revisão na consulta ou feche-a para aprovar pela prévia.'
+                          : undefined
+                      }
+                      onClick={() => void approve(item.id)}
+                    >
+                      {approving === item.id ? 'Aprovando…' : 'Aprovar'}
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
+                    disabled={approving === item.id}
                     aria-expanded={selected === item.id}
                     aria-controls={`assessment-panel-${item.id}`}
                     onClick={() =>
@@ -592,6 +672,11 @@ export function BiomechanicalAssessmentsAdmin({
                       ? 'Fechar consulta'
                       : 'Consultar avaliação'}
                   </Button>
+                  {approvalError?.id === item.id && (
+                    <p role="alert" className="text-destructive w-full text-sm">
+                      {approvalError.message}
+                    </p>
+                  )}
                   {selected === item.id && (
                     <section
                       id={`assessment-panel-${item.id}`}

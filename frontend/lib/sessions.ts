@@ -15,6 +15,7 @@ export interface SessionTarget {
   target_weight_kg: number | null;
   rest_seconds: number | null;
   notes: string | null;
+  attention_reason: string | null;
 }
 
 export interface SessionExercise {

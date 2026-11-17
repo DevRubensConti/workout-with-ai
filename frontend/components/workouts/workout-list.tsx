@@ -40,7 +40,7 @@ function PlanStats({ plan }: { plan: PlanSummary }) {
 
 function PlanBadges({ plan }: { plan: PlanSummary }) {
   return (
-    <div className="grid w-full gap-2 min-[400px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap">
+    <div className="flex flex-wrap gap-2">
       {plan.goal && (
         <span className="bg-muted rounded-full px-2.5 py-1 text-xs font-medium">
           {plan.goal}
@@ -57,6 +57,22 @@ function PlanBadges({ plan }: { plan: PlanSummary }) {
         </span>
       )}
     </div>
+  );
+}
+
+function PlanDays({ plan }: { plan: PlanSummary }) {
+  return (
+    <ol aria-label="Divisão dos dias" className="flex flex-wrap gap-2">
+      {plan.day_names.map((name, index) => (
+        <li
+          key={index}
+          className="bg-muted/60 rounded-lg border px-2.5 py-1 text-xs"
+        >
+          <span className="text-muted-foreground mr-1.5">{index + 1}.</span>
+          {name}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -112,14 +128,9 @@ export function WorkoutList({ canWrite }: { canWrite: boolean }) {
   return (
     <div className="container mx-auto max-w-5xl space-y-8 px-4 py-8 md:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-            Meus treinos
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Seu treino atual e o histórico de fichas anteriores.
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
+          Meus treinos
+        </h1>
         {canWrite && (
           <div className="flex flex-wrap gap-2">
             <Button asChild size="lg" variant="outline">
@@ -166,20 +177,12 @@ export function WorkoutList({ canWrite }: { canWrite: boolean }) {
           <span className="bg-primary/10 text-primary flex size-14 items-center justify-center rounded-2xl">
             <ClipboardList className="size-7" />
           </span>
-          <div className="space-y-1">
-            <p className="text-lg font-semibold">
-              Você ainda não tem um treino
-            </p>
-            <p className="text-muted-foreground max-w-sm text-sm">
-              Monte sua primeira ficha escolhendo exercícios do catálogo e
-              definindo séries, repetições e carga.
-            </p>
-          </div>
+          <p className="text-lg font-semibold">Nenhum treino criado</p>
           {canWrite && (
             <div className="flex flex-wrap justify-center gap-2">
               <Button asChild size="lg">
                 <Link href="/workouts/generate">
-                  <Sparkles /> Gerar um treino para mim
+                  <Sparkles /> Gerar treino
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
@@ -208,11 +211,7 @@ export function WorkoutList({ canWrite }: { canWrite: boolean }) {
                     </h3>
                     <PlanBadges plan={active} />
                     <PlanStats plan={active} />
-                    {active.description && (
-                      <p className="text-muted-foreground max-w-xl text-sm">
-                        {active.description}
-                      </p>
-                    )}
+                    <PlanDays plan={active} />
                     <p className="text-muted-foreground text-xs">
                       Ativo desde {formatDate(active.started_at)}
                     </p>
@@ -232,8 +231,7 @@ export function WorkoutList({ canWrite }: { canWrite: boolean }) {
             </section>
           ) : (
             <p className="bg-muted/60 rounded-xl border px-4 py-3 text-sm">
-              Nenhum treino ativo no momento. Ative um dos treinos abaixo ou
-              crie um novo.
+              Nenhum treino ativo.
             </p>
           )}
 
@@ -260,6 +258,7 @@ export function WorkoutList({ canWrite }: { canWrite: boolean }) {
                       </Link>
                       <PlanBadges plan={plan} />
                       <PlanStats plan={plan} />
+                      <PlanDays plan={plan} />
                       {plan.archived_at && (
                         <p className="text-muted-foreground text-xs">
                           Arquivado em {formatDate(plan.archived_at)}

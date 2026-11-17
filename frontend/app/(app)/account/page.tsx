@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { ChangePasswordForm } from '@/components/auth/change-password-form';
 import { TrainingProfileForm } from '@/components/auth/training-profile-form';
 import { WorkoutPreferencesForm } from '@/components/auth/workout-preferences-form';
+import { SocialProfileForm } from '@/components/social/social-profile-form';
 import {
   Card,
   CardContent,
@@ -37,6 +38,7 @@ export default async function AccountPage() {
         </CardContent>
       </Card>
 
+      <SocialProfileForm />
       <TrainingProfileForm />
       <WorkoutPreferencesForm />
       <ChangePasswordForm />

@@ -203,6 +203,7 @@ export function WorkoutBuilder({
       rest: '60',
       tempo: null,
       notes: '',
+      attentionReason: '',
     };
     setDraft((current) => ({
       ...current,
@@ -533,6 +534,15 @@ export function WorkoutBuilder({
                           <p className="text-muted-foreground text-sm">
                             {muscleLabel(entry.exercise.muscle_group)}
                           </p>
+                          {entry.attentionReason && (
+                            <p
+                              role="status"
+                              className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-sm text-amber-900 dark:text-amber-200"
+                            >
+                              <strong>Atenção:</strong> {entry.attentionReason}{' '}
+                              Interrompa se causar ou aumentar o incômodo.
+                            </p>
+                          )}
                         </div>
                         <div className="flex w-full shrink-0 flex-wrap justify-end gap-1 border-t pt-1 sm:w-auto sm:border-0 sm:pt-0">
                           <ExerciseReplacement
@@ -547,6 +557,10 @@ export function WorkoutBuilder({
                                 workout: draftToPayload(draft),
                                 day_index: dayIndex,
                                 exercise_index: index,
+                                complaint_details:
+                                  generation?.input.complaint_details ?? '',
+                                avoid_muscles:
+                                  generation?.input.avoid_muscles ?? [],
                               };
                             }}
                             onApplied={(option) => {
@@ -555,6 +569,7 @@ export function WorkoutBuilder({
                                 weight: '',
                                 tempo: null,
                                 notes: '',
+                                attentionReason: option.attention_reason ?? '',
                               });
                               toast.success(
                                 'Exercício trocado no rascunho. Salve para confirmar.'

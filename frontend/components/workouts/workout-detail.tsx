@@ -18,6 +18,7 @@ import { ExerciseImageViewer } from '@/components/exercises/exercise-image-viewe
 import { ActiveSessionBanner } from '@/components/sessions/active-session-banner';
 import { GenerationPanel } from '@/components/workouts/generation-panel';
 import { ExerciseReplacement } from '@/components/workouts/exercise-replacement';
+import { WorkoutPublicationControl } from '@/components/workouts/workout-publication-control';
 import { Button } from '@/components/ui/button';
 import { ApiError, apiFetch } from '@/lib/api';
 import {
@@ -83,6 +84,15 @@ function ExerciseRow({
             {item.equipment ? ` · ${equipmentLabel(item.equipment)}` : ''}
           </p>
         </div>
+        {item.attention_reason && (
+          <p
+            role="status"
+            className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-sm text-amber-900 dark:text-amber-200"
+          >
+            <strong>Atenção:</strong> {item.attention_reason} Interrompa se
+            causar ou aumentar o incômodo.
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           <Chip>
             {item.sets} {item.sets === 1 ? 'série' : 'séries'}
@@ -300,10 +310,20 @@ export function WorkoutDetail({
             {plan.exercise_count === 1 ? 'exercício' : 'exercícios'} · desde{' '}
             {formatDate(plan.started_at)}
           </p>
+          {plan.copied_from_plan_name && (
+            <p className="text-muted-foreground text-sm">
+              Copiado de “{plan.copied_from_plan_name}” por{' '}
+              {plan.copied_from_author ?? 'Membro da comunidade'}
+            </p>
+          )}
         </div>
 
         {canWrite && (
           <div className="flex flex-wrap gap-2">
+            <WorkoutPublicationControl
+              plan={plan}
+              onChanged={(updated) => setState({ key: retry, plan: updated })}
+            />
             <Button variant="outline" asChild>
               <Link href={`/workouts/${plan.id}/edit`}>
                 <Pencil /> Editar

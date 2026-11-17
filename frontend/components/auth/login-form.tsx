@@ -22,16 +22,12 @@ export function LoginForm({ sessionExpired }: { sessionExpired: boolean }) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
-  // Sessão inválida no servidor: limpa o cookie HttpOnly via API.
   useEffect(() => {
     if (!sessionExpired) return;
-    apiFetch('/auth/logout', { method: 'POST' })
-      .catch(() => {})
-      .finally(() => {
-        toast.info('Sua sessão expirou. Entre novamente.');
-        router.replace('/login');
-      });
-  }, [sessionExpired, router]);
+    toast.info('Sua sessão expirou. Entre novamente.', {
+      id: 'session-expired',
+    });
+  }, [sessionExpired]);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

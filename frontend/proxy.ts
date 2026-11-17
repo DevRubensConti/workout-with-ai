@@ -38,12 +38,19 @@ export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   const token = request.cookies.get('access_token')?.value;
   const isPublicRoute = publicRoutes.includes(pathname);
+
+  // Limpa antes de exibir o formulario, sem um logout assincrono que possa
+  // apagar o cookie de um novo login em uma conexao lenta.
+  if (pathname === '/login' && searchParams.get('session') === 'expired') {
+    const response = NextResponse.next();
+    response.cookies.delete('access_token');
+    return response;
+  }
+
   const validSession = await hasValidSession(token);
 
   if (validSession) {
-    // `session=expired`: o layout detectou sessão inválida no servidor (ex.:
-    // usuário desativado). Deixa abrir o /login para limpar o cookie.
-    if (isPublicRoute && searchParams.get('session') !== 'expired') {
+    if (isPublicRoute) {
       return NextResponse.redirect(new URL('/home', request.url));
     }
     return NextResponse.next();

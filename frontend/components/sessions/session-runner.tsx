@@ -575,6 +575,16 @@ export function SessionRunner({
                   {exercise.target.notes}
                 </p>
               )}
+              {exercise.target?.attention_reason && (
+                <p
+                  role="status"
+                  className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-sm text-amber-900 dark:text-amber-200"
+                >
+                  <strong>Atenção:</strong>{' '}
+                  {exercise.target.attention_reason} Interrompa se causar ou
+                  aumentar o incômodo.
+                </p>
+              )}
 
               <div className="mt-4 space-y-2">
                 <div className="text-muted-foreground grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem_2.75rem] items-center gap-1 px-1 text-xs font-medium sm:gap-2">

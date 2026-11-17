@@ -11,10 +11,15 @@ export interface PlanSummary {
   level: PlanLevel | null;
   source: string;
   status: PlanStatus;
+  is_public: boolean;
+  published_at: string | null;
+  copied_from_plan_name: string | null;
+  copied_from_author: string | null;
   started_at: string;
   archived_at: string | null;
   day_count: number;
   exercise_count: number;
+  day_names: string[];
 }
 
 export interface PlanExercise {
@@ -32,6 +37,7 @@ export interface PlanExercise {
   rest_seconds: number | null;
   tempo: string | null;
   notes: string | null;
+  attention_reason: string | null;
 }
 
 export interface PlanDay {
@@ -45,6 +51,47 @@ export interface PlanDay {
 export interface PlanDetail extends PlanSummary {
   ai_metadata?: Record<string, unknown> | null;
   days: PlanDay[];
+}
+
+export interface CommunityPlanSummary {
+  id: string;
+  name: string;
+  goal: string | null;
+  level: PlanLevel | null;
+  author_name: string;
+  published_at: string;
+  day_count: number;
+  exercise_count: number;
+  day_names: string[];
+}
+
+export interface CommunityPlanExercise {
+  exercise_id: string;
+  exercise_name: string;
+  muscle_group: string;
+  equipment: string | null;
+  images: string[];
+  position: number;
+  sets: number;
+  reps_min: number;
+  reps_max: number | null;
+  rest_seconds: number | null;
+  tempo: string | null;
+}
+
+export interface CommunityPlanDay {
+  name: string;
+  position: number;
+  exercises: CommunityPlanExercise[];
+}
+
+export interface CommunityPlanDetail extends CommunityPlanSummary {
+  days: CommunityPlanDay[];
+}
+
+export interface CommunityPlanPage {
+  items: CommunityPlanSummary[];
+  total: number;
 }
 
 export const GOAL_SUGGESTIONS = [
@@ -96,6 +143,7 @@ export interface DraftExercise {
   rest: string;
   tempo: string | null;
   notes: string;
+  attentionReason: string;
 }
 
 export interface DraftDay {
@@ -161,6 +209,7 @@ export function draftFromPlan(plan: PlanDetail): Draft {
         rest: item.rest_seconds !== null ? String(item.rest_seconds) : '',
         tempo: item.tempo,
         notes: item.notes ?? '',
+        attentionReason: item.attention_reason ?? '',
       })),
     })),
   };
@@ -243,6 +292,7 @@ export function draftToPayload(draft: Draft) {
         rest_seconds: item.rest.trim() ? Number(item.rest) : null,
         tempo: item.tempo,
         notes: item.notes.trim() || null,
+        attention_reason: item.attentionReason.trim() || null,
       })),
     })),
   };

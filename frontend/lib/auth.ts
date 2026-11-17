@@ -19,7 +19,7 @@ const SERVER_API_URL =
 /**
  * Usuário logado, validado pela API (fonte da verdade: banco).
  * `cache` deduplica a chamada dentro da mesma requisição (layout + page).
- * Retorna null se não houver sessão válida.
+ * Retorna null se não houver sessão válida; falhas da API são propagadas.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const cookieStore = await cookies();
@@ -31,6 +31,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     cache: 'no-store',
   });
 
-  if (!response.ok) return null;
+  if (response.status === 401) return null;
+  if (!response.ok) {
+    throw new Error(`Falha ao validar a sessão (HTTP ${response.status}).`);
+  }
   return (await response.json()) as CurrentUser;
 });
