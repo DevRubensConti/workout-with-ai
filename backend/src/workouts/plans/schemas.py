@@ -27,6 +27,9 @@ class WorkoutExerciseIn(BaseModel):
     rest_seconds: int | None = Field(default=None, ge=0, le=3600)
     tempo: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] | None = None
     notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
+    attention_reason: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=350)
+    ] | None = None
 
     @model_validator(mode="after")
     def reps_range_is_ordered(self):
@@ -84,6 +87,7 @@ class WorkoutExerciseOut(BaseModel):
     rest_seconds: int | None
     tempo: str | None
     notes: str | None
+    attention_reason: str | None
 
 
 class WorkoutDayOut(BaseModel):
@@ -102,12 +106,62 @@ class WorkoutPlanSummary(BaseModel):
     level: str | None
     source: str
     status: str
+    is_public: bool
+    published_at: datetime | None
+    copied_from_plan_name: str | None
+    copied_from_author: str | None
     started_at: datetime
     archived_at: datetime | None
     day_count: int
     exercise_count: int
+    day_names: list[str]
 
 
 class WorkoutPlanDetail(WorkoutPlanSummary):
     ai_metadata: dict[str, Any] | None = None
     days: list[WorkoutDayOut]
+
+
+class WorkoutPublicationIn(BaseModel):
+    is_public: bool
+
+
+class CommunityPlanSummary(BaseModel):
+    id: UUID
+    name: str
+    goal: str | None
+    level: str | None
+    author_name: str
+    published_at: datetime
+    day_count: int
+    exercise_count: int
+    day_names: list[str]
+
+
+class CommunityExerciseOut(BaseModel):
+    exercise_id: UUID
+    exercise_name: str
+    muscle_group: str
+    equipment: str | None
+    images: list[str]
+    position: int
+    sets: int
+    reps_min: int
+    reps_max: int | None
+    rest_seconds: int | None
+    tempo: str | None
+
+
+class CommunityDayOut(BaseModel):
+    name: str
+    position: int
+    exercises: list[CommunityExerciseOut]
+
+
+class CommunityPlanDetail(CommunityPlanSummary):
+    days: list[CommunityDayOut]
+
+
+class CommunityPlanPage(BaseModel):
+    items: list[CommunityPlanSummary]
+    total: int

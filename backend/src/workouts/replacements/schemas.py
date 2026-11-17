@@ -1,8 +1,9 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from src.workouts.ai_provider import AiProvider
 from src.workouts.exercises.schemas import ExerciseSummary
 from src.workouts.plans.schemas import WorkoutPlanDetail, WorkoutPlanIn
 from src.workouts.sessions.schemas import SessionDetail
@@ -15,6 +16,10 @@ class DraftContext(BaseModel):
     workout: WorkoutPlanIn
     day_index: int = Field(ge=0)
     exercise_index: int = Field(ge=0)
+    complaint_details: str = Field(default="", max_length=1000)
+    avoid_muscles: list[
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    ] = Field(default_factory=list, max_length=6)
 
 
 class PlanContext(BaseModel):
@@ -44,7 +49,15 @@ class SuggestIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     context: ReplacementContext
+    provider: AiProvider = "gemini"
     ai_consent: Literal[True]
+
+    @field_validator("ai_consent", mode="before")
+    @classmethod
+    def explicit_consent_only(cls, value):
+        if value is not True:
+            raise ValueError("É necessário consentimento explícito para enviar dados à IA.")
+        return value
 
 
 ComparisonText = Annotated[
@@ -58,6 +71,7 @@ class AiComparison(BaseModel):
     candidate_index: int = Field(strict=True, ge=0, le=2)
     pro: ComparisonText
     con: ComparisonText
+    attention_reason: str = Field(max_length=350)
 
 
 class AiComparisons(BaseModel):
@@ -70,9 +84,12 @@ class ReplacementOption(BaseModel):
     exercise: ExerciseSummary
     pro: str
     con: str
+    attention_reason: str | None = None
 
 
 class SuggestionsOut(BaseModel):
+    provider: AiProvider = "gemini"
+    model: str | None = None
     options: list[ReplacementOption]
     revision: str
     message: str | None = None
@@ -83,7 +100,7 @@ class ApplyIn(BaseModel):
 
     context: SavedContext
     replacement_id: UUID
-    revision: str = Field(pattern=r"^[a-f0-9]{64}$")
+    revision: str = Field(min_length=64, max_length=4096)
 
 
 class AppliedOut(BaseModel):

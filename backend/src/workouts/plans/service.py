@@ -6,18 +6,25 @@ from uuid import UUID
 
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, lazyload
+from sqlalchemy.orm import Session, lazyload, selectinload
 
 from src.auth.models import utcnow
+from src.social.models import UserProfile
 from src.workouts.exercises.models import Exercise
 from src.workouts.exercises.schemas import ExerciseLocale
 from src.workouts.plans.models import (
+    PlanSource,
     PlanStatus,
     WorkoutDay,
     WorkoutDayExercise,
     WorkoutPlan,
 )
 from src.workouts.plans.schemas import (
+    CommunityDayOut,
+    CommunityExerciseOut,
+    CommunityPlanDetail,
+    CommunityPlanPage,
+    CommunityPlanSummary,
     PlanStatusFilter,
     WorkoutDayIn,
     WorkoutDayOut,
@@ -94,6 +101,7 @@ def _apply_exercise(
     position: int,
     exercises: dict[UUID, Exercise],
 ) -> None:
+    exercise_changed = row.exercise_id is not None and row.exercise_id != item.exercise_id
     row.exercise = exercises[item.exercise_id]
     row.position = position
     row.sets = item.sets
@@ -103,6 +111,10 @@ def _apply_exercise(
     row.rest_seconds = item.rest_seconds
     row.tempo = item.tempo or None
     row.notes = item.notes or None
+    if "attention_reason" in item.model_fields_set:
+        row.attention_reason = item.attention_reason or None
+    elif exercise_changed:
+        row.attention_reason = None
 
 
 def _build_exercise(
@@ -185,6 +197,17 @@ def update_plan(
     if plan is None:
         return False
     exercises = _load_exercises(session, user_id, data)
+    if plan.is_public and not any(day.exercises for day in data.days):
+        raise InvalidPlanError(
+            "Retire o treino do catálogo antes de remover todos os exercícios."
+        )
+    has_private_exercise = any(
+        exercise.owner_user_id is not None for exercise in exercises.values()
+    )
+    if plan.is_public and has_private_exercise:
+        raise InvalidPlanError(
+            "Retire o treino do catálogo antes de adicionar exercícios personalizados."
+        )
 
     plan.name = data.name
     plan.description = data.description or None
@@ -271,7 +294,11 @@ def list_plans(
     )
     query = (
         select(WorkoutPlan, day_count, exercise_count)
-        .options(lazyload(WorkoutPlan.days))
+        .options(
+            selectinload(WorkoutPlan.days)
+            .load_only(WorkoutDay.name, WorkoutDay.position)
+            .lazyload(WorkoutDay.exercises)
+        )
         .where(WorkoutPlan.user_id == user_id)
         .order_by(
             case((WorkoutPlan.status == PlanStatus.ACTIVE.value, 0), else_=1),
@@ -312,6 +339,192 @@ def get_plan_detail(
     )
 
 
+def set_plan_public(
+    session: Session, user_id: UUID, plan_id: UUID, is_public: bool
+) -> bool:
+    plan = _owned_plan(session, user_id, plan_id)
+    if plan is None:
+        return False
+
+    if is_public:
+        exercises = [item for day in plan.days for item in day.exercises]
+        if not exercises:
+            raise InvalidPlanError("Adicione ao menos um exercício antes de publicar o treino.")
+        if any(item.exercise.owner_user_id is not None for item in exercises):
+            raise InvalidPlanError(
+                "Treinos com exercícios personalizados não podem ser publicados no catálogo."
+            )
+        plan.published_at = utcnow()
+    else:
+        plan.published_at = None
+
+    plan.is_public = is_public
+    _commit(session)
+    return True
+
+
+def _community_options():
+    return selectinload(WorkoutPlan.days).selectinload(WorkoutDay.exercises).selectinload(
+        WorkoutDayExercise.exercise
+    ).selectinload(Exercise.translations)
+
+
+def _community_author_names(session: Session, user_ids: set[UUID]) -> dict[UUID, str]:
+    if not user_ids:
+        return {}
+    profiles = session.execute(
+        select(UserProfile.user_id, UserProfile.display_name, UserProfile.is_private).where(
+            UserProfile.user_id.in_(user_ids)
+        )
+    ).all()
+    return {
+        user_id: display_name if not is_private else "Membro da comunidade"
+        for user_id, display_name, is_private in profiles
+    }
+
+
+def _community_summary(
+    plan: WorkoutPlan, author_name: str
+) -> CommunityPlanSummary:
+    days = sorted(plan.days, key=lambda day: day.position)
+    return CommunityPlanSummary(
+        id=plan.id,
+        name=plan.name,
+        goal=plan.goal,
+        level=plan.level,
+        author_name=author_name,
+        published_at=plan.published_at or plan.updated_at,
+        day_count=len(days),
+        exercise_count=sum(len(day.exercises) for day in days),
+        day_names=[day.name for day in days],
+    )
+
+
+def list_community_plans(
+    session: Session, search: str | None, limit: int, offset: int, *, author_id: UUID | None = None
+) -> CommunityPlanPage:
+    filters = [WorkoutPlan.is_public.is_(True)]
+    if author_id is not None:
+        filters.append(WorkoutPlan.user_id == author_id)
+    term = (search or "").strip()
+    if term:
+        pattern = f"%{term}%"
+        filters.append(or_(WorkoutPlan.name.ilike(pattern), WorkoutPlan.goal.ilike(pattern)))
+
+    total = session.scalar(select(func.count()).select_from(WorkoutPlan).where(*filters)) or 0
+    plans = session.scalars(
+        select(WorkoutPlan)
+        .options(selectinload(WorkoutPlan.days).load_only(WorkoutDay.name, WorkoutDay.position))
+        .where(*filters)
+        .order_by(WorkoutPlan.published_at.desc(), WorkoutPlan.id)
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    author_names = _community_author_names(session, {plan.user_id for plan in plans})
+    return CommunityPlanPage(
+        items=[
+            _community_summary(plan, author_names.get(plan.user_id, "Membro da comunidade"))
+            for plan in plans
+        ],
+        total=total,
+    )
+
+
+def get_community_plan_detail(
+    session: Session, plan_id: UUID, locale: ExerciseLocale
+) -> CommunityPlanDetail | None:
+    plan = session.scalar(
+        select(WorkoutPlan)
+        .options(_community_options())
+        .where(WorkoutPlan.id == plan_id, WorkoutPlan.is_public.is_(True))
+    )
+    if plan is None:
+        return None
+
+    author_name = _community_author_names(session, {plan.user_id}).get(
+        plan.user_id, "Membro da comunidade"
+    )
+    summary = _community_summary(plan, author_name)
+    return CommunityPlanDetail(
+        **summary.model_dump(),
+        days=[
+            CommunityDayOut(
+                name=day.name,
+                position=day.position,
+                exercises=[
+                    CommunityExerciseOut(
+                        exercise_id=row.exercise_id,
+                        exercise_name=localized_name(row.exercise, locale),
+                        muscle_group=row.exercise.muscle_group,
+                        equipment=row.exercise.equipment,
+                        images=row.exercise.images or [],
+                        position=row.position,
+                        sets=row.sets,
+                        reps_min=row.reps_min,
+                        reps_max=row.reps_max,
+                        rest_seconds=row.rest_seconds,
+                        tempo=row.tempo,
+                    )
+                    for row in sorted(day.exercises, key=lambda item: item.position)
+                ],
+            )
+            for day in sorted(plan.days, key=lambda item: item.position)
+        ],
+    )
+
+
+def copy_community_plan(session: Session, user_id: UUID, plan_id: UUID) -> UUID | None:
+    source = session.scalar(
+        select(WorkoutPlan)
+        .options(_community_options())
+        .where(WorkoutPlan.id == plan_id, WorkoutPlan.is_public.is_(True))
+    )
+    if source is None:
+        return None
+
+    author_name = _community_author_names(session, {source.user_id}).get(
+        source.user_id, "Membro da comunidade"
+    )
+    now = utcnow()
+    plan = WorkoutPlan(
+        user_id=user_id,
+        name=f"Cópia de {source.name}"[:160],
+        goal=source.goal,
+        level=source.level,
+        source=PlanSource.MANUAL.value,
+        status=PlanStatus.ARCHIVED.value,
+        started_at=now,
+        archived_at=now,
+        copied_from_plan_name=source.name,
+        copied_from_author=author_name,
+        days=[
+            WorkoutDay(
+                name=day.name,
+                position=day.position,
+                exercises=[
+                    WorkoutDayExercise(
+                        exercise_id=row.exercise_id,
+                        position=row.position,
+                        sets=row.sets,
+                        reps_min=row.reps_min,
+                        reps_max=row.reps_max,
+                        target_weight_kg=None,
+                        rest_seconds=row.rest_seconds,
+                        tempo=row.tempo,
+                        notes=None,
+                        attention_reason=None,
+                    )
+                    for row in sorted(day.exercises, key=lambda item: item.position)
+                ],
+            )
+            for day in sorted(source.days, key=lambda item: item.position)
+        ],
+    )
+    session.add(plan)
+    _commit(session)
+    return plan.id
+
+
 def _summary(plan: WorkoutPlan, day_count: int, exercise_count: int) -> WorkoutPlanSummary:
     return WorkoutPlanSummary(
         id=plan.id,
@@ -321,10 +534,15 @@ def _summary(plan: WorkoutPlan, day_count: int, exercise_count: int) -> WorkoutP
         level=plan.level,
         source=plan.source,
         status=plan.status,
+        is_public=plan.is_public,
+        published_at=plan.published_at,
+        copied_from_plan_name=plan.copied_from_plan_name,
+        copied_from_author=plan.copied_from_author,
         started_at=plan.started_at,
         archived_at=plan.archived_at,
         day_count=day_count,
         exercise_count=exercise_count,
+        day_names=[day.name for day in sorted(plan.days, key=lambda day: day.position)],
     )
 
 
@@ -350,4 +568,5 @@ def _exercise_out(row: WorkoutDayExercise, locale: ExerciseLocale) -> WorkoutExe
         rest_seconds=row.rest_seconds,
         tempo=row.tempo,
         notes=row.notes,
+        attention_reason=row.attention_reason,
     )

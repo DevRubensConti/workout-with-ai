@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from src.auth.dependencies import require_permissions
 from src.auth.models import User
 from src.database import get_session
+from src.workouts.ai_provider import authorize_provider
 from src.workouts.generator.ai_service import AiInvalidResponseError, AiUnavailableError
 from src.workouts.replacements import service
 from src.workouts.replacements.schemas import AppliedOut, ApplyIn, SuggestIn, SuggestionsOut
@@ -18,7 +19,8 @@ def suggest_replacements(
     db: Session = Depends(get_session),
 ):
     try:
-        return service.suggest(db, user.id, body.context)
+        authorize_provider(user, body.provider)
+        return service.suggest(db, user.id, body.context, body.provider)
     except service.ReplacementError as error:
         raise HTTPException(error.status_code, str(error)) from None
     except AiUnavailableError as error:

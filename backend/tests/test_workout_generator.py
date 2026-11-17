@@ -70,6 +70,7 @@ def params(**overrides):
 
 
 def test_knowledge_base_is_consistent():
+    assert rules.validate_rules() == []
     for split in SPLITS.values():
         for day in split.days:
             for item in day.items:
@@ -126,6 +127,26 @@ def test_every_combination_produces_a_valid_plan(catalog, goal, level, days, min
     assert all(value == 0 for value in total.values())
     assert result.rationale and result.reference_ids
     assert set(result.reference_ids) <= set(rules.REFERENCES)
+
+
+def test_ai_rules_payload_includes_all_cited_references():
+    for goal in GOALS:
+        payload = rules.ai_rules_payload(goal, "beginner")
+        cited = rules._cited_ids((*payload["rationale"], *payload["notes"]))
+        assert cited <= set(payload["references"])
+        assert all(
+            reference["text"] == rules.REFERENCES[ref_id]
+            for ref_id, reference in payload["references"].items()
+        )
+
+
+def test_beginner_effort_and_goal_notes_are_used_in_rule_generated_plan(catalog):
+    result = generate(params(level="beginner", goal="fat_loss"), catalog)
+    cue = rules.GOALS["fat_loss"].beginner_effort_cue
+
+    assert cue and any(cue in line for line in result.rationale)
+    assert any("150 a 300 min" in line for line in result.rationale)
+    assert "R6" in result.reference_ids
 
 
 def test_with_enough_time_every_weekly_target_is_met(catalog):

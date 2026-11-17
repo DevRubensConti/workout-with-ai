@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -16,6 +17,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    false,
     func,
     text,
 )
@@ -70,6 +72,10 @@ class WorkoutPlan(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(
         String(20), default=PlanStatus.ACTIVE.value, server_default=PlanStatus.ACTIVE.value
     )
+    is_public: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    copied_from_plan_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    copied_from_author: Mapped[str | None] = mapped_column(String(120), nullable=True)
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now()
     )
@@ -154,6 +160,7 @@ class WorkoutDayExercise(TimestampMixin, Base):
     rest_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     tempo: Mapped[str | None] = mapped_column(String(20), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attention_reason: Mapped[str | None] = mapped_column(String(350), nullable=True)
 
     day: Mapped["WorkoutDay"] = relationship(back_populates="exercises")
     exercise: Mapped["Exercise"] = relationship(lazy="selectin")

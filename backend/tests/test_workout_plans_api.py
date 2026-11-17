@@ -75,6 +75,7 @@ def plan_body(exercises, **overrides):
 def test_workouts_require_login(client):
     assert client.get("/workouts").status_code == 401
     assert client.post("/workouts", json={}).status_code == 401
+    assert client.get("/workouts/community").status_code == 401
 
 
 def test_create_plan_returns_ordered_localized_detail(client, exercises):
@@ -86,6 +87,7 @@ def test_create_plan_returns_ordered_localized_detail(client, exercises):
     plan = response.json()
     assert plan["status"] == "active" and plan["source"] == "manual"
     assert (plan["day_count"], plan["exercise_count"]) == (2, 3)
+    assert plan["day_names"] == ["Treino A", "Treino B"]
     assert [day["name"] for day in plan["days"]] == ["Treino A", "Treino B"]
     first = plan["days"][0]["exercises"]
     assert [item["position"] for item in first] == [0, 1]
@@ -100,6 +102,20 @@ def test_create_plan_returns_ordered_localized_detail(client, exercises):
     assert fallback["days"][1]["exercises"][0]["exercise_name"] == "Squat"
 
 
+def test_exercise_attention_reason_is_saved_and_returned(client, exercises):
+    register(client)
+    body = plan_body(exercises)
+    body["days"][0]["exercises"][0]["attention_reason"] = (
+        "Pode reproduzir o movimento que causa desconforto."
+    )
+
+    response = client.post("/workouts", json=body)
+
+    assert response.status_code == 201, response.text
+    exercise = response.json()["days"][0]["exercises"][0]
+    assert exercise["attention_reason"] == "Pode reproduzir o movimento que causa desconforto."
+
+
 def test_new_plan_archives_previous_active_plan(client, exercises):
     register(client)
     first = client.post("/workouts", json=plan_body(exercises, name="Primeiro")).json()
@@ -108,6 +124,7 @@ def test_new_plan_archives_previous_active_plan(client, exercises):
     plans = client.get("/workouts").json()
     assert [plan["name"] for plan in plans] == ["Segundo", "Primeiro"]
     assert [plan["status"] for plan in plans] == ["active", "archived"]
+    assert all(plan["day_names"] == ["Treino A", "Treino B"] for plan in plans)
     assert plans[1]["archived_at"] is not None
     assert [p["id"] for p in client.get("/workouts", params={"status": "active"}).json()] == [
         second["id"]
@@ -314,3 +331,137 @@ def test_delete_plan_keeps_session_history(client, session_factory, exercises):
         history = session.scalars(select(WorkoutSession)).all()
         assert len(history) == 1
         assert history[0].plan_id is None and history[0].plan_name == "Hipertrofia ABC"
+
+
+def test_community_publication_hides_private_data_and_copy_is_independent(
+    client, exercises
+):
+    register(client)
+    body = plan_body(exercises)
+    body["source"] = "ai"
+    body["ai_metadata"] = {"prompt": "dados privados"}
+    body["days"][0]["notes"] = "nota privada do dia"
+    body["days"][0]["exercises"][0].update(
+        target_weight_kg=60,
+        notes="nota privada do exercício",
+        attention_reason="informação pessoal",
+    )
+    published = client.post("/workouts", json=body)
+    assert published.status_code == 201
+    source = published.json()
+
+    response = client.patch(
+        f"/workouts/{source['id']}/publication", json={"is_public": True}
+    )
+    assert response.status_code == 200
+    assert response.json()["is_public"] is True
+
+    with TestClient(app) as other:
+        register(other, "carla@example.com")
+        current = other.post("/workouts", json=plan_body(exercises, name="Meu atual")).json()
+
+        catalog = other.get("/workouts/community")
+        assert catalog.status_code == 200
+        assert catalog.json()["total"] == 1
+        item = catalog.json()["items"][0]
+        assert item["id"] == source["id"]
+        assert item["author_name"] == "Membro da comunidade"
+
+        detail = other.get(f"/workouts/community/{source['id']}")
+        assert detail.status_code == 200
+        assert detail.json()["days"][0]["name"] == "Treino A"
+        public_exercise = detail.json()["days"][0]["exercises"][0]
+        assert public_exercise["sets"] == 3
+        assert "target_weight_kg" not in public_exercise
+        assert "notes" not in public_exercise
+        assert "attention_reason" not in public_exercise
+        assert "ai_metadata" not in detail.json()
+
+        copied = other.post(f"/workouts/community/{source['id']}/copy")
+        assert copied.status_code == 201
+        copy = copied.json()
+        assert copy["name"] == "Cópia de Hipertrofia ABC"
+        assert copy["copied_from_plan_name"] == "Hipertrofia ABC"
+        assert copy["copied_from_author"] == "Membro da comunidade"
+        assert copy["status"] == "archived"
+        assert copy["source"] == "manual"
+        assert copy["ai_metadata"] is None
+        copied_exercise = copy["days"][0]["exercises"][0]
+        assert copied_exercise["target_weight_kg"] is None
+        assert copied_exercise["notes"] is None
+        assert copied_exercise["attention_reason"] is None
+        assert [
+            (plan["id"], plan["status"])
+            for plan in other.get("/workouts").json()
+        ] == [(current["id"], "active"), (copy["id"], "archived")]
+
+
+def test_community_publication_requires_exercises_and_global_catalog_items(
+    client, session_factory, exercises
+):
+    user_id = register(client)
+    empty = client.post(
+        "/workouts",
+        json=plan_body(exercises, days=[{"name": "Treino vazio", "exercises": []}]),
+    )
+    assert empty.status_code == 201
+    assert (
+        client.patch(
+            f"/workouts/{empty.json()['id']}/publication", json={"is_public": True}
+        ).status_code
+        == 422
+    )
+
+    with session_factory() as session, session.begin():
+        custom = Exercise(
+            name="Exercício privado",
+            muscle_group="back",
+            owner_user_id=user_id,
+        )
+        session.add(custom)
+        session.flush()
+        custom_id = str(custom.id)
+
+    private = client.post(
+        "/workouts",
+        json=plan_body(
+            exercises,
+            name="Treino privado",
+            days=[
+                {
+                    "name": "Treino A",
+                    "exercises": [exercise_item(custom_id)],
+                }
+            ],
+        ),
+    )
+    assert private.status_code == 201
+    assert (
+        client.patch(
+            f"/workouts/{private.json()['id']}/publication", json={"is_public": True}
+        ).status_code
+        == 422
+    )
+    assert client.get("/workouts/community").json()["total"] == 0
+
+
+def test_unpublishing_hides_plan_and_blocks_later_copies(client, exercises):
+    register(client)
+    source = client.post("/workouts", json=plan_body(exercises)).json()
+    assert (
+        client.patch(
+            f"/workouts/{source['id']}/publication", json={"is_public": True}
+        ).status_code
+        == 200
+    )
+    assert client.get("/workouts/community").json()["total"] == 1
+
+    unpublished = client.patch(
+        f"/workouts/{source['id']}/publication", json={"is_public": False}
+    )
+    assert unpublished.status_code == 200
+    assert unpublished.json()["is_public"] is False
+    assert unpublished.json()["published_at"] is None
+    assert client.get("/workouts/community").json()["total"] == 0
+    assert client.get(f"/workouts/community/{source['id']}").status_code == 404
+    assert client.post(f"/workouts/community/{source['id']}/copy").status_code == 404

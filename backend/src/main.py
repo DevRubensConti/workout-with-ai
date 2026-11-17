@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.auth.router import router as auth_router
 from src.config import get_settings
 from src.logging import setup_logging
+from src.social.router import router as social_router
 from src.workouts.biomechanics.router import assessment_router
 from src.workouts.biomechanics.router import router as biomechanical_router
 from src.workouts.exercises.router import router as exercises_router
@@ -36,6 +37,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router, prefix="/auth", tags=["Autenticação"])
+app.include_router(social_router, prefix="/social", tags=["Comunidade"])
 app.include_router(exercises_router, prefix="/exercises", tags=["Exercícios"])
 app.include_router(
     biomechanical_router, prefix="/biomechanical-scales", tags=["Demanda biomecânica"]

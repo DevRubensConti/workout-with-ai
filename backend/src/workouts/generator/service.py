@@ -122,7 +122,7 @@ def _to_schema(result: GenerationResult, data: GenerateIn) -> GeneratedPlan:
         rationale=result.rationale,
         warnings=result.warnings,
         references=[
-            ReferenceOut(id=ref, text=rules.REFERENCES[ref]) for ref in result.reference_ids
+            ReferenceOut(**rules.reference_payload(ref)) for ref in result.reference_ids
         ],
         rules_version=rules.RULES_VERSION,
         review_status=rules.REVIEW_STATUS,

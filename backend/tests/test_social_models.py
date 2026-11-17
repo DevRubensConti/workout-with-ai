@@ -25,11 +25,7 @@ def profile(db, username="ana"):
     return item
 
 
-def test_profile_is_optional_private_and_not_discoverable(db):
-    user = User(name="Sem perfil", email="none@example.com", password_hash="test")
-    db.add(user)
-    db.commit()
-    assert db.scalar(select(func.count()).select_from(UserProfile)) == 0
+def test_profile_defaults_are_private_and_not_discoverable(db):
     item = profile(db)
     assert item.is_private is True
     assert item.nearby_enabled is False

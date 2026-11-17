@@ -54,6 +54,7 @@ class SessionTarget(BaseModel):
     target_weight_kg: float | None
     rest_seconds: int | None
     notes: str | None
+    attention_reason: str | None
 
 
 class SessionExerciseOut(BaseModel):

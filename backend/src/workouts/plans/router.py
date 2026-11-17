@@ -10,10 +10,13 @@ from src.database import get_session
 from src.workouts.exercises.schemas import ExerciseLocale
 from src.workouts.plans import service as plan_service
 from src.workouts.plans.schemas import (
+    CommunityPlanDetail,
+    CommunityPlanPage,
     PlanStatusFilter,
     WorkoutPlanDetail,
     WorkoutPlanIn,
     WorkoutPlanSummary,
+    WorkoutPublicationIn,
 )
 
 router = APIRouter()
@@ -53,6 +56,68 @@ def create_plan(
         raise _invalid(error)
     except plan_service.PlanConflictError as error:
         raise _conflict(error)
+    return plan_service.get_plan_detail(session, current_user.id, plan_id, locale)
+
+
+@router.get("/community", response_model=CommunityPlanPage)
+def list_community_plans(
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    limit: Annotated[int, Query(ge=1, le=48)] = 24,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    current_user: User = Depends(require_permissions("workouts:read")),
+    session: Session = Depends(get_session),
+):
+    return plan_service.list_community_plans(session, q, limit, offset)
+
+
+@router.get("/community/{plan_id}", response_model=CommunityPlanDetail)
+def read_community_plan(
+    plan_id: UUID,
+    locale: Annotated[ExerciseLocale, Query()] = "pt-BR",
+    current_user: User = Depends(require_permissions("workouts:read")),
+    session: Session = Depends(get_session),
+):
+    plan = plan_service.get_community_plan_detail(session, plan_id, locale)
+    if plan is None:
+        raise _not_found()
+    return plan
+
+
+@router.post(
+    "/community/{plan_id}/copy",
+    response_model=WorkoutPlanDetail,
+    status_code=status.HTTP_201_CREATED,
+)
+def copy_community_plan(
+    plan_id: UUID,
+    locale: Annotated[ExerciseLocale, Query()] = "pt-BR",
+    current_user: User = Depends(require_permissions("workouts:write")),
+    session: Session = Depends(get_session),
+):
+    copied_id = plan_service.copy_community_plan(session, current_user.id, plan_id)
+    if copied_id is None:
+        raise _not_found()
+    return plan_service.get_plan_detail(session, current_user.id, copied_id, locale)
+
+
+@router.patch("/{plan_id}/publication", response_model=WorkoutPlanDetail)
+def update_publication(
+    plan_id: UUID,
+    body: WorkoutPublicationIn,
+    locale: Annotated[ExerciseLocale, Query()] = "pt-BR",
+    current_user: User = Depends(require_permissions("workouts:write")),
+    session: Session = Depends(get_session),
+):
+    try:
+        found = plan_service.set_plan_public(
+            session, current_user.id, plan_id, body.is_public
+        )
+    except plan_service.InvalidPlanError as error:
+        raise _invalid(error)
+    except plan_service.PlanConflictError as error:
+        raise _conflict(error)
+    if not found:
+        raise _not_found()
     return plan_service.get_plan_detail(session, current_user.id, plan_id, locale)
 
 

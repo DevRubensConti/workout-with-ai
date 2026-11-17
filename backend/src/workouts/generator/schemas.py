@@ -2,8 +2,16 @@ from datetime import datetime
 from typing import Annotated, Literal, get_args
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
+from src.workouts.ai_provider import AiProvider
 from src.workouts.generator.rules import MUSCLE_LABELS
 from src.workouts.generator.splits import SplitStyle, styles_for
 
@@ -85,6 +93,7 @@ class GeneratedExercise(BaseModel):
     reps_max: int
     rest_seconds: int
     notes: str | None = None
+    attention_reason: str | None = None
 
 
 class GeneratedDay(BaseModel):
@@ -104,6 +113,9 @@ class WeeklyVolumeOut(BaseModel):
 class ReferenceOut(BaseModel):
     id: str
     text: str
+    kind: str | None = None
+    doi: str | None = None
+    population_note: str | None = None
 
 
 class GeneratedPlan(BaseModel):
@@ -119,7 +131,7 @@ class GeneratedPlan(BaseModel):
     references: list[ReferenceOut]
     rules_version: str
     review_status: str
-    generator: Literal["rules", "gemini"] = "rules"
+    generator: Literal["rules", "gemini", "ollama"] = "rules"
     model: str | None = None
     prompt_version: str | None = None
     consent_version: str | None = None
@@ -128,17 +140,33 @@ class GeneratedPlan(BaseModel):
 
 
 class AiGenerateIn(GenerateIn):
+    provider: AiProvider = "gemini"
     ai_consent: Literal[True]
-    consent_version: Literal["gemini-training-v1"]
+    consent_version: Literal["gemini-training-v1", "ollama-training-v1"]
     preferences: str = Field(default="", max_length=1000)
     complaint_details: str = Field(default="", max_length=1000)
+    available_equipment: (
+        list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]]
+        | None
+    ) = Field(default=None, max_length=30)
+    preferred_exercise_ids: list[UUID] = Field(default_factory=list, max_length=10)
 
     @field_validator("ai_consent", mode="before")
     @classmethod
     def explicit_consent_only(cls, value):
         if value is not True:
-            raise ValueError("É necessário consentimento explícito para enviar dados ao Gemini.")
+            raise ValueError("É necessário consentimento explícito para enviar dados à IA.")
         return value
+
+    @model_validator(mode="after")
+    def consent_matches_provider(self):
+        if self.consent_version != f"{self.provider}-training-v1":
+            raise ValueError("A versão do consentimento não corresponde ao provedor selecionado.")
+        if self.provider != "ollama" and (
+            self.available_equipment is not None or self.preferred_exercise_ids
+        ):
+            raise ValueError("A seleção estruturada de candidatos está disponível no Ollama.")
+        return self
 
 
 assert set(MUSCLE_LABELS) == set(get_args(TrainableMuscle))

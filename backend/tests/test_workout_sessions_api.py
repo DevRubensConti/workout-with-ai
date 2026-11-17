@@ -55,6 +55,7 @@ def make_plan(client, exercises):
                         "reps_max": 12,
                         "target_weight_kg": 40,
                         "rest_seconds": 90,
+                        "attention_reason": "Pode reproduzir o movimento sintomático.",
                     },
                     {"exercise_id": exercises["row"], "sets": 2, "reps_min": 10},
                 ],
@@ -122,6 +123,7 @@ def test_start_prefills_sets_in_plan_order_and_resumes(client, exercises):
     bench = detail["exercises"][0]
     assert bench["images"] == ["Bench_Press/0.jpg"] and bench["muscle_group"] == "chest"
     assert bench["target"]["rest_seconds"] == 90 and bench["target"]["reps_max"] == 12
+    assert bench["target"]["attention_reason"] == "Pode reproduzir o movimento sintomático."
     assert (detail["total_sets"], detail["completed_sets"]) == (5, 0)
 
     again = client.post("/sessions", json={"day_id": day_a["id"]})

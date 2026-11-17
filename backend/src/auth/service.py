@@ -14,6 +14,7 @@ from src.auth.utils import (
     hash_reset_token,
     verify_password,
 )
+from src.social.profiles import default_profile
 
 RESET_TOKEN_TTL = timedelta(hours=1)
 
@@ -39,14 +40,24 @@ def create_user(name: str, email: str, password: str, session: Session, role: st
     if get_user_by_email(email, session):
         raise EmailAlreadyRegisteredError("E-mail já cadastrado.")
 
-    user = User(name=name.strip(), email=email, password_hash=hash_password(password), role=role)
+    user = User(
+        id=uuid.uuid4(),
+        name=name.strip(),
+        email=email,
+        password_hash=hash_password(password),
+        role=role,
+    )
     session.add(user)
     try:
+        session.flush()
+        session.add(default_profile(user.id))
         session.commit()
     except IntegrityError as e:
         # Corrida entre dois cadastros simultâneos com o mesmo e-mail
         session.rollback()
-        raise EmailAlreadyRegisteredError("E-mail já cadastrado.") from e
+        if get_user_by_email(email, session):
+            raise EmailAlreadyRegisteredError("E-mail já cadastrado.") from e
+        raise
     return user
 
 

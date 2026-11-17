@@ -368,6 +368,7 @@ def _target(row: WorkoutDayExercise) -> SessionTarget:
         target_weight_kg=float(row.target_weight_kg) if row.target_weight_kg is not None else None,
         rest_seconds=row.rest_seconds,
         notes=row.notes,
+        attention_reason=row.attention_reason,
     )
 
 

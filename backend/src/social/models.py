@@ -105,6 +105,37 @@ class UserBlock(TimestampMixin, Base):
     )
 
 
+class Friendship(TimestampMixin, Base):
+    __tablename__ = "friendships"
+    __table_args__ = (
+        UniqueConstraint("user_low_id", "user_high_id", name="uq_friendships_pair"),
+        CheckConstraint("user_low_id < user_high_id", name="ck_friendships_ordered_pair"),
+        CheckConstraint(
+            "requested_by_id IN (user_low_id, user_high_id)",
+            name="ck_friendships_requester",
+        ),
+        CheckConstraint(
+            "(status = 'pending' AND accepted_at IS NULL) OR "
+            "(status = 'accepted' AND accepted_at IS NOT NULL)",
+            name="ck_friendships_state",
+        ),
+        Index("ix_friendships_user_high_id_status", "user_high_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_low_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("user_profiles.user_id", ondelete="CASCADE")
+    )
+    user_high_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("user_profiles.user_id", ondelete="CASCADE")
+    )
+    requested_by_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE")
+    )
+    status: Mapped[str] = mapped_column(String(20), default="pending", server_default="pending")
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class UserLocation(TimestampMixin, Base):
     """Uma unica celula aproximada por usuario, nunca coordenadas brutas ou trajetos."""
 

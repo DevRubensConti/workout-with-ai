@@ -311,11 +311,12 @@ def generate(params: GenerationInput, catalog: Mapping[str, ExerciseInfo]) -> Ge
 
 def _description(params: GenerationInput, split_name: str) -> str:
     goal_rules = GOALS[params.goal]
+    effort = rules.effort_cue(params.goal, params.level)
     return (
         f"Treino gerado por regras baseadas em evidências (versão {rules.RULES_VERSION}). "
         f"Objetivo: {goal_rules.label.lower()}. Nível: {LEVEL_LABELS[params.level]}. "
         f"{params.days_per_week} dias por semana, divisão {split_name.lower()}.\n\n"
-        f"Esforço: termine as séries com {goal_rules.effort_cue}.\n"
+        f"Esforço: termine as séries com {effort}.\n"
         f"{rules.PROGRESSION_NOTE}\n\n{rules.SAFETY_NOTE}"
     )
 
@@ -327,7 +328,7 @@ def _rationale(
     focus: set[str],
 ) -> list[str]:
     goal_rules = GOALS[params.goal]
-    lines = list(goal_rules.rationale)
+    lines = [*goal_rules.rationale, *goal_rules.notes]
 
     majors = [m for m in rules.MAJOR_MUSCLES if m in frequency]
     if majors and min(frequency[m] for m in majors) >= 2:
@@ -363,7 +364,7 @@ def _rationale(
         names = ", ".join(MUSCLE_LABELS[m] for m in sorted(focus) if m in MUSCLE_LABELS)
         if names:
             lines.append(f"Músculos em foco ({names}) receberam cerca de 25% mais séries.")
-    lines.append(f"Esforço: termine as séries com {goal_rules.effort_cue}.")
+    lines.append(f"Esforço: termine as séries com {rules.effort_cue(params.goal, params.level)}.")
     lines.append(rules.PROGRESSION_NOTE)
     lines.append(rules.WARMUP_NOTE)
     lines.append(rules.SAFETY_NOTE)

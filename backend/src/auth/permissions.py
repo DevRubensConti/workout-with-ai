@@ -16,7 +16,7 @@ _USER_PERMISSIONS = frozenset({"profile:read", "profile:write", "workouts:read",
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     ROLE_USER: _USER_PERMISSIONS,
     # "exercises:manage" = gerir o catálogo global de exercícios (só admin)
-    ROLE_ADMIN: _USER_PERMISSIONS | {"user:read", "user:write", "exercises:manage"},
+    ROLE_ADMIN: _USER_PERMISSIONS | {"user:read", "user:write", "exercises:manage", "ai:ollama"},
 }
 
 

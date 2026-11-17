@@ -12,6 +12,7 @@ from sqlalchemy import select
 
 from src.auth.models import User
 from src.config import get_settings
+from src.workouts import ai_provider
 from src.workouts.exercises.models import DisabledExercise, Exercise
 from src.workouts.generator import ai_service, rules
 from tests.test_training_profile import PROFILE
@@ -40,6 +41,7 @@ def ready(client, session_factory, monkeypatch):
         }
     )
     monkeypatch.setattr(ai_service, "get_settings", lambda: settings)
+    monkeypatch.setattr(ai_provider, "get_settings", lambda: settings)
     baseline = client.post("/workouts/generate", json=BODY).json()
     with session_factory() as session:
         rows = session.scalars(select(Exercise)).all()
@@ -69,6 +71,7 @@ def ready(client, session_factory, monkeypatch):
                         "reps_max": 12,
                         "rest_seconds": 60,
                         "notes": "Interrompa se houver dor.",
+                        "attention_reason": "",
                     }
                 ],
             }
@@ -84,16 +87,16 @@ def ready(client, session_factory, monkeypatch):
 def mock_gemini(monkeypatch, output, *, status_code=200, response_body=None, error=None):
     captured = []
     real_client = httpx.Client
-    real_call = ai_service._call_gemini
+    real_call = ai_service._call_ai_plan
     indices = {}
 
-    def call(context):
+    def call(context, provider):
         indices.update(
             {item["exercise_id"]: index for index, item in enumerate(context["catalog"])}
         )
-        return real_call(context)
+        return real_call(context, provider)
 
-    monkeypatch.setattr(ai_service, "_call_gemini", call)
+    monkeypatch.setattr(ai_service, "_call_ai_plan", call)
 
     def handle(request):
         captured.append(request)
@@ -121,7 +124,7 @@ def mock_gemini(monkeypatch, output, *, status_code=200, response_body=None, err
         return httpx.Response(status_code, json=body)
 
     monkeypatch.setattr(
-        ai_service.httpx,
+        ai_provider.httpx,
         "Client",
         lambda **kwargs: real_client(transport=httpx.MockTransport(handle), **kwargs),
     )
@@ -142,6 +145,11 @@ def test_ai_final_plan_uses_profile_references_and_questionnaire(client, ready, 
     assert plan["days"][0]["exercises"][0]["name"].startswith("PT ")
     assert {item["id"] for item in plan["references"]} == {"R1", "R3"}
     assert all(item["text"] == rules.REFERENCES[item["id"]] for item in plan["references"])
+    assert all(
+        item["kind"] == rules.REFERENCE_META[item["id"]].kind
+        and item["doi"] == rules.REFERENCE_META[item["id"]].doi
+        for item in plan["references"]
+    )
     volume = Counter()
     for day in plan["days"]:
         seconds = sum(
@@ -160,8 +168,16 @@ def test_ai_final_plan_uses_profile_references_and_questionnaire(client, ready, 
     sent = json.loads(request.content)
     context = json.loads(sent["contents"][0]["parts"][0]["text"])
     assert context["profile"] == PROFILE
-    assert context["references"] == rules.REFERENCES
-    assert context["goal_rules"]["weekly_sets_major"]
+    assert (
+        context["references"]
+        == rules.ai_rules_payload(
+            BODY["goal"], BODY["level"], tuple(BODY.get("focus_muscles", []))
+        )["references"]
+    )
+    assert context["goal_rules"]["weekly_direct_sets"]
+    assert all(
+        ref["text"] == rules.REFERENCES[ref_id] for ref_id, ref in context["references"].items()
+    )
     assert context["questionnaire"]["preferences"] == AI_BODY["preferences"]
     assert context["questionnaire"]["complaint_details"] == AI_BODY["complaint_details"]
     assert context["questionnaire"]["avoid_muscles"] == ["shoulders"]
@@ -180,6 +196,7 @@ def test_output_budget_is_configurable_without_retry_or_accepting_truncated_json
 ):
     settings = ai_service.get_settings().model_copy(update={"GEMINI_MAX_OUTPUT_TOKENS": 65536})
     monkeypatch.setattr(ai_service, "get_settings", lambda: settings)
+    monkeypatch.setattr(ai_provider, "get_settings", lambda: settings)
     captured = mock_gemini(
         monkeypatch,
         ready,
@@ -234,6 +251,7 @@ def test_ai_requires_login_profile_consent_and_config(client, monkeypatch):
     client.put("/auth/training-profile", json=PROFILE)
     settings = get_settings().model_copy(update={"GEMINI_API_KEY": None})
     monkeypatch.setattr(ai_service, "get_settings", lambda: settings)
+    monkeypatch.setattr(ai_provider, "get_settings", lambda: settings)
     assert client.post("/workouts/generate-ai", json=AI_BODY).status_code == 503
     missing = {key: value for key, value in AI_BODY.items() if key != "ai_consent"}
     assert client.post("/workouts/generate-ai", json=missing).status_code == 422
@@ -302,6 +320,58 @@ def test_ai_can_request_professional_review_instead_of_a_plan(client, ready, mon
     assert client.get("/workouts").json() == []
 
 
+def test_curated_role_overrides_ai_classification(client, ready, monkeypatch):
+    exercise = ready["days"][0]["exercises"][0]
+    expected_role = exercise["role"]
+    exercise["role"] = "isolation" if expected_role == "compound" else "compound"
+    mock_gemini(monkeypatch, ready)
+
+    response = client.post("/workouts/generate-ai", json=AI_BODY)
+
+    assert response.status_code == 200, response.text
+    result = response.json()["days"][0]["exercises"][0]
+    assert result["role"] == expected_role
+    for field in ("exercise_id", "sets", "reps_min", "reps_max", "rest_seconds"):
+        assert result[field] == exercise[field]
+
+
+def test_ai_attention_reason_is_returned_for_each_exercise(client, ready, monkeypatch):
+    ready["days"][0]["exercises"][0]["attention_reason"] = (
+        "Pode reproduzir o movimento que causa desconforto."
+    )
+    mock_gemini(monkeypatch, ready)
+
+    response = client.post("/workouts/generate-ai", json=AI_BODY)
+
+    assert response.status_code == 200, response.text
+    exercise = response.json()["days"][0]["exercises"][0]
+    assert exercise["attention_reason"] == "Pode reproduzir o movimento que causa desconforto."
+    assert any("marcados com atenção" in warning for warning in response.json()["warnings"])
+
+
+@pytest.mark.parametrize(
+    ("reference", "declare_reference", "expected_status"),
+    [("R3", True, 200), ("R3", False, 502), ("R999", True, 502), ("R999", False, 502)],
+)
+def test_attention_citations_participate_in_reference_validation(
+    client, ready, monkeypatch, reference, declare_reference, expected_status
+):
+    ready["days"][0]["exercises"][0]["attention_reason"] = (
+        f"Confira a orientação [{reference}]."
+    )
+    if declare_reference:
+        ready["reference_ids"].append(reference)
+    mock_gemini(monkeypatch, ready)
+
+    response = client.post("/workouts/generate-ai", json=AI_BODY)
+
+    assert response.status_code == expected_status, response.text
+    if expected_status == 200:
+        assert {item["id"] for item in response.json()["references"]} == {"R1", "R3"}
+    else:
+        assert "Código: references." in response.json()["detail"]
+
+
 @pytest.mark.parametrize("status", [400, 401, 402, 403, 404, 429, 500, 503])
 def test_provider_errors_are_explicit_and_do_not_leak_details(client, ready, monkeypatch, status):
     mock_gemini(monkeypatch, ready, status_code=status, response_body={"error": "private-key"})
@@ -351,7 +421,10 @@ def test_provider_schema_omits_array_bounds_but_local_validation_preserves_them(
     output = {**ready, "days": ready["days"] * 7}
     captured = mock_gemini(monkeypatch, output)
     assert client.post("/workouts/generate-ai", json=AI_BODY).status_code == 502
-    assert json.loads(captured[0].content)["generationConfig"]["responseJsonSchema"] == schema
+    payload = json.loads(captured[0].content)
+    context = json.loads(payload["contents"][0]["parts"][0]["text"])
+    schema["properties"]["reference_ids"]["items"]["enum"] = list(context["references"])
+    assert payload["generationConfig"]["responseJsonSchema"] == schema
     assert client.get("/workouts").json() == []
 
 
@@ -493,6 +566,7 @@ def test_timeout_does_not_fall_back_to_rules(client, ready, monkeypatch):
 def test_admin_must_enable_personal_data_before_any_provider_request(client, ready, monkeypatch):
     settings = ai_service.get_settings().model_copy(update={"GEMINI_PERSONAL_DATA_ENABLED": False})
     monkeypatch.setattr(ai_service, "get_settings", lambda: settings)
+    monkeypatch.setattr(ai_provider, "get_settings", lambda: settings)
     captured = mock_gemini(monkeypatch, ready)
     assert client.post("/workouts/generate-ai", json=AI_BODY).status_code == 503
     assert not captured
@@ -500,9 +574,220 @@ def test_admin_must_enable_personal_data_before_any_provider_request(client, rea
 
 def test_oversized_provider_output_is_rejected(client, ready, monkeypatch):
     mock_gemini(
-        monkeypatch, ready, response_body={"large": "x" * (ai_service.MAX_RESPONSE_BYTES + 1)}
+        monkeypatch, ready, response_body={"large": "x" * (ai_provider.MAX_RESPONSE_BYTES + 1)}
     )
     assert client.post("/workouts/generate-ai", json=AI_BODY).status_code == 502
+
+
+def test_regular_user_cannot_select_ollama(client, ready, monkeypatch):
+    captured = mock_gemini(monkeypatch, ready)
+    response = client.post(
+        "/workouts/generate-ai",
+        json={**AI_BODY, "provider": "ollama", "consent_version": "ollama-training-v1"},
+    )
+    assert response.status_code == 403
+    assert captured == []
+
+
+@pytest.mark.parametrize(
+    "provider,consent_version",
+    [("ollama", "gemini-training-v1"), ("gemini", "ollama-training-v1"), ("unknown", "old")],
+)
+def test_provider_and_consent_must_match(client, ready, provider, consent_version):
+    response = client.post(
+        "/workouts/generate-ai",
+        json={**AI_BODY, "provider": provider, "consent_version": consent_version},
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        None,
+        "attention_references",
+        "curated_role",
+        "index",
+        "day_candidates",
+        "references",
+        "duration",
+        "empty_notes",
+    ],
+)
+def test_admin_ollama_generation_uses_same_validation(
+    client, ready, monkeypatch, session_factory, invalid
+):
+    with session_factory() as db, db.begin():
+        user = db.get(User, UUID(client.get("/auth/me").json()["id"]))
+        user.role = "admin"
+    settings = ai_service.get_settings().model_copy(
+        update={
+            "OLLAMA_ENABLED": True,
+            "OLLAMA_CONTEXT_LENGTH": 131072,
+            "GEMINI_API_KEY": None,
+            "GEMINI_PERSONAL_DATA_ENABLED": False,
+        }
+    )
+    monkeypatch.setattr(ai_service, "get_settings", lambda: settings)
+    monkeypatch.setattr(ai_provider, "get_settings", lambda: settings)
+    real_client = httpx.Client
+    captured = []
+    real_call = ai_service._call_ai_plan
+    selected_indices = {}
+    selected_catalog = []
+
+    def call(context, provider):
+        selected_catalog.extend(context["catalog"])
+        selected_indices.update(
+            {item["exercise_id"]: i for i, item in enumerate(context["catalog"])}
+        )
+        return real_call(context, provider)
+
+    monkeypatch.setattr(ai_service, "_call_ai_plan", call)
+
+    def handle(request):
+        assert str(request.url) == "http://127.0.0.1:11434/api/chat"
+        assert "x-goog-api-key" not in request.headers
+        payload = json.loads(request.content)
+        captured.append(payload)
+        context = json.loads(payload["messages"][1]["content"])
+        assert payload["format"]["properties"]["reference_ids"]["items"]["enum"] == list(
+            context["references"]
+        )
+        instruction = " ".join(payload["messages"][0]["content"].split())
+        assert "A falta de avaliacao previa, sozinha, nao exige" in instruction
+        assert "Em vez de recusar o plano por incerteza" in instruction
+        assert "dor no joelho ao agachar" in instruction
+        assert "Nunca afirme que o plano e clinicamente seguro." in instruction
+        assert context["profile"] == PROFILE
+        assert "provider" not in context["questionnaire"]
+        assert context["questionnaire"]["complaint_details"] == "Dor no joelho esquerdo ao agachar."
+        assert context["catalog_scope"] == "selected"
+        assert context["preferred_exercise_indices"] == [
+            selected_indices[ready["days"][0]["exercises"][0]["exercise_id"]]
+        ]
+        assert "exercise_id" not in context["catalog_columns"]
+        assert "source_id" not in context["catalog_columns"]
+        assert context["catalog_columns"][0] == "exercise_index"
+        assert [row[0] for row in context["catalog"]] == list(range(len(selected_indices)))
+        assert all(len(row) == len(context["catalog_columns"]) for row in context["catalog"])
+        for index, row in enumerate(context["catalog"]):
+            expected = {
+                key: value
+                for key, value in selected_catalog[index].items()
+                if key not in {"exercise_id", "source_id"}
+            }
+            assert dict(zip(context["catalog_columns"], row, strict=True)) == {
+                **expected,
+                "exercise_index": index,
+            }
+        indices = selected_indices
+        output = copy.deepcopy(ready)
+        for day in output["days"]:
+            for item in day["exercises"]:
+                item["exercise_index"] = indices[item.pop("exercise_id")]
+        if invalid == "index":
+            output["days"][0]["exercises"][0]["exercise_index"] = len(indices)
+        elif invalid == "day_candidates":
+            allowed = set(context["candidates_by_day"][output["days"][0]["name"]])
+            output["days"][0]["exercises"][0]["exercise_index"] = next(
+                index for index in indices.values() if index not in allowed
+            )
+        elif invalid == "references":
+            output["reference_ids"] = ["R999"]
+        elif invalid == "attention_references":
+            output["days"][0]["exercises"][0]["attention_reason"] = "Orientação [R3]."
+            output["reference_ids"].append("R3")
+        elif invalid == "curated_role":
+            item = output["days"][0]["exercises"][0]
+            item["role"] = "isolation" if item["role"] == "compound" else "compound"
+        elif invalid == "duration":
+            output["days"][0]["exercises"][0].update(sets=5, rest_seconds=300)
+        elif invalid == "empty_notes":
+            output["rationale"] = []
+        return httpx.Response(
+            200,
+            json={
+                "done": True,
+                "done_reason": "stop",
+                "prompt_eval_count": 1000,
+                "message": {"role": "assistant", "content": json.dumps(output)},
+            },
+        )
+
+    monkeypatch.setattr(
+        ai_provider.httpx,
+        "Client",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(handle), **kwargs),
+    )
+    body = {
+        **AI_BODY,
+        "session_minutes": 30,
+        "provider": "ollama",
+        "consent_version": "ollama-training-v1",
+        "complaint_details": "Dor no joelho esquerdo ao agachar.",
+        "preferred_exercise_ids": [ready["days"][0]["exercises"][0]["exercise_id"]],
+    }
+    response = client.post("/workouts/generate-ai", json=body)
+    valid = invalid in (None, "attention_references", "curated_role")
+    assert response.status_code == (200 if valid else 502), response.text
+    assert len(captured) == 1
+    assert captured[0]["think"] is False
+    assert captured[0]["stream"] is False
+    assert client.get("/workouts").json() == []
+    if valid:
+        plan = response.json()
+        if invalid == "attention_references":
+            assert plan["days"][0]["exercises"][0]["attention_reason"] == "Orientação [R3]."
+        if invalid == "curated_role":
+            assert (
+                plan["days"][0]["exercises"][0]["role"]
+                == ready["days"][0]["exercises"][0]["role"]
+            )
+        assert plan["generator"] == "ollama"
+        assert plan["model"] == settings.OLLAMA_MODEL
+        assert plan["prompt_version"] == ai_service.OLLAMA_PROMPT_VERSION
+        assert any("exercícios habilitados" in warning for warning in plan["warnings"])
+        assert plan["consent_version"] == "ollama-training-v1"
+        saved = client.post(
+            "/workouts",
+            json={
+                "name": plan["name"],
+                "source": "ai",
+                "ai_metadata": {
+                    "generator": plan["generator"],
+                    "model": plan["model"],
+                    "consent_version": plan["consent_version"],
+                },
+                "days": [
+                    {
+                        "name": day["name"],
+                        "exercises": [
+                            {
+                                key: item[key]
+                                for key in (
+                                    "exercise_id",
+                                    "sets",
+                                    "reps_min",
+                                    "reps_max",
+                                    "rest_seconds",
+                                    "notes",
+                                )
+                            }
+                            for item in day["exercises"]
+                        ],
+                    }
+                    for day in plan["days"]
+                ],
+            },
+        )
+        assert saved.status_code == 201, saved.text
+        assert saved.json()["ai_metadata"]["generator"] == "ollama"
+        # A autorização usa o papel atual no banco, não o papel antigo do cookie.
+        with session_factory() as db, db.begin():
+            db.get(User, UUID(client.get("/auth/me").json()["id"])).role = "user"
+        assert client.post("/workouts/generate-ai", json=body).status_code == 403
+        assert len(captured) == 1
 
 
 def test_missing_catalog_level_keeps_beginner_compatibility(
@@ -614,13 +899,13 @@ def test_disabling_during_generation_rejects_response(client, ready, monkeypatch
     user_id = UUID(client.get("/auth/me").json()["id"])
     exercise_id = UUID(ready["days"][0]["exercises"][0]["exercise_id"])
 
-    def generate_and_disable(context):
+    def generate_and_disable(context, provider):
         with session_factory() as session:
             session.add(DisabledExercise(user_id=user_id, exercise_id=exercise_id))
             session.commit()
         return ai_service.AiPlan.model_validate(ready)
 
-    monkeypatch.setattr(ai_service, "_call_gemini", generate_and_disable)
+    monkeypatch.setattr(ai_service, "_call_ai_plan", generate_and_disable)
     assert client.post("/workouts/generate-ai", json=AI_BODY).status_code == 502
 
 
@@ -649,6 +934,7 @@ def test_manual_only_catalog_can_generate_without_curated_baseline(
     assert response.status_code == 200, response.text
     assert response.json()["days"][0]["exercises"][0]["exercise_id"] == manual_id
     assert response.json()["days"][0]["exercises"][0]["name"] == "Manual exclusivo"
+    assert response.json()["days"][0]["exercises"][0]["role"] == "isolation"
     assert (
         next(item for item in response.json()["weekly_volume"] if item["muscle"] == "forearms")[
             "target"
