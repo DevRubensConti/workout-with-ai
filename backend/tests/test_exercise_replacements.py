@@ -170,11 +170,17 @@ def session_context(detail, ready):
 def test_exact_candidates_and_private_context(client, ready):
     result = suggest(client, ready["context"])
     assert len(result["options"]) == 3
-    assert {entry["exercise"]["id"] for entry in result["options"]} == {
-        ready["ids"][key] for key in ["first", "second", "third"]
+    option_ids = {entry["exercise"]["id"] for entry in result["options"]}
+    assert option_ids <= {
+        ready["ids"][key]
+        for key in ["first", "second", "third", "wrong_equipment"]
     }
+    assert ready["ids"]["original"] not in option_ids
+    assert ready["ids"]["duplicate"] not in option_ids
+    assert ready["ids"]["wrong_muscles"] not in option_ids
+    assert ready["ids"]["wrong_level"] not in option_ids
+    assert ready["ids"]["private"] not in option_ids
     assert all(entry["pro"] and entry["con"] for entry in result["options"])
-    assert "Alternativa traduzida" in {entry["exercise"]["name"] for entry in result["options"]}
     wire = ready["captured"][0]
     assert len(wire["workout"]["days"][0]["exercises"]) == 2
     assert wire["original"]["name"] == "original"
@@ -226,11 +232,15 @@ def test_fewer_candidates_and_none_skip_gemini(client, ready, session_factory):
         for key in ["first", "second"]:
             db.add(DisabledExercise(user_id=ready["user_id"], exercise_id=UUID(ready["ids"][key])))
     result = suggest(client, ready["context"])
-    assert len(result["options"]) == 1 and "1 de 3" in result["message"]
+    assert len(result["options"]) == 2 and "2 de 3" in result["message"]
+    assert ready["ids"]["wrong_equipment"] in {
+        entry["exercise"]["id"] for entry in result["options"]
+    }
     with session_factory() as db, db.begin():
         db.add(DisabledExercise(user_id=ready["user_id"], exercise_id=UUID(ready["ids"]["third"])))
-    assert suggest(client, ready["context"])["options"] == []
-    assert len(ready["captured"]) == 1
+    result = suggest(client, ready["context"])
+    assert len(result["options"]) == 1
+    assert result["options"][0]["exercise"]["id"] == ready["ids"]["wrong_equipment"]
 
 
 def test_missing_primary_muscles_does_not_relax_criteria(client, ready, session_factory):

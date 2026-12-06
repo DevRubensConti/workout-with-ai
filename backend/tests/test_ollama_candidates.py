@@ -48,6 +48,14 @@ def test_curated_selection_is_order_independent_and_diversifies_equipment():
     assert not result.warnings
 
 
+def test_beginner_selection_prioritizes_guided_and_machine_candidates():
+    rows = press_rows()
+    rows[0].equipment = "barbell"
+    rows[2].equipment = "machine"
+    result = select_candidates(rows, split(("press",)), "beginner", None, [])
+    assert result.exercises[0].equipment == "machine"
+
+
 def test_all_explicit_preferences_survive_group_limit():
     rows = press_rows()
     preferred = [row.id for row in rows[-4:]]

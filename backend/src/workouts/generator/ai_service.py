@@ -133,6 +133,8 @@ Nesse modo, catalog e uma tabela: catalog_columns nomeia as colunas de cada linh
 incluindo exercise_index. Nao confunda o indice do exercicio com as demais colunas.
 Respeite equipamentos e preferidos estruturados quando informados; o texto livre continua
 sendo contexto, nao um filtro automatico. Avalie adequacao ao objetivo, experiencia e queixas.
+Para iniciantes, priorize movimentos guiados ou em maquinas quando houver opcoes
+adequadas no catalogo; nao exclua alternativas livres quando forem a unica opcao viable.
 Escolha apenas exercise_index (numero inteiro) do catalogo, sem duplicatas em um mesmo dia.
 Copie exatamente o indice do movimento escolhido. O indice so vale nesta requisicao.
 Nao devolva exercise_id nem source_id para identificar a resposta.

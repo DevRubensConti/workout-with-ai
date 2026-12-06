@@ -7,7 +7,7 @@ from uuid import UUID
 from src.workouts.exercises.models import Exercise
 from src.workouts.generator.rules import LEVELS, MUSCLE_LABELS, Level
 from src.workouts.generator.splits import Split
-from src.workouts.generator.staples import SLOTS
+from src.workouts.generator.staples import SLOTS, is_guided_or_machine
 
 ALTERNATIVES_PER_GROUP = 3
 SELECTION_VERSION = "ollama-candidates-v1"
@@ -62,6 +62,11 @@ def select_candidates(
             pool,
             key=lambda row: (
                 row.id not in preferred,
+                (
+                    not is_guided_or_machine(row.source_id, row.equipment)
+                    if level == "beginner"
+                    else False
+                ),
                 order.get(row.source_id or "", len(order)),
                 LEVELS.index(row.level),
                 str(row.id),

@@ -17,6 +17,7 @@ from src.workouts.ai_provider import AiInvalidResponseError, AiProvider, request
 from src.workouts.exercises.availability import enabled_exercises, visible_exercises
 from src.workouts.exercises.models import Exercise
 from src.workouts.exercises.schemas import ExerciseSummary
+from src.workouts.generator.staples import is_guided_or_machine
 from src.workouts.plans.models import WorkoutDayExercise, WorkoutPlan
 from src.workouts.plans.service import get_plan_detail, localized_name
 from src.workouts.replacements.schemas import (
@@ -36,11 +37,14 @@ INSTRUCTION = """
 Compare a troca do exercicio original por CADA candidato fornecido, no contexto do treino.
 Responda em portugues brasileiro, com exatamente um pro e um contra por candidato,
 curtos, concretos e relativos ao original. Use somente os indices fornecidos.
-Os candidatos ja possuem os mesmos musculos primarios, equipamento e nivel;
+Os candidatos ja possuem os mesmos musculos primarios e nivel;
 nao apresente esses atributos iguais como vantagem ou desvantagem.
+Nao aplique uma restricao de equipamento: alternativas podem usar equipamentos diferentes.
 Considere mecanica, movimento, musculos secundarios e redundancia no treino.
-Considere symptom_context e original_attention_reason ao avaliar cada candidato. Preencha
-attention_reason com uma frase curta se o movimento puder provocar ou agravar uma queixa
+Considere symptom_context e original_attention_reason ao avaliar cada candidato.
+Para perfis iniciantes, priorize movimentos guiados ou em maquinas nas comparacoes,
+desde que o catalogo os ofereca e os criterios musculares sejam atendidos.
+Preencha attention_reason com uma frase curta se o movimento puder provocar ou agravar uma queixa
 relatada; use string vazia se nao identificar uma relacao especifica. Uma string vazia nao
 significa que o exercicio e seguro ou livre de dor. Preserve as alternativas com atencao e nao
 omita nenhum candidato; elas serao ordenadas localmente com as sem atencao primeiro.
@@ -314,7 +318,6 @@ def _candidates(db: Session, user_id: UUID, loaded: LoadedContext) -> list[Exerc
             visible_exercises(user_id),
             enabled_exercises(user_id),
             Exercise.id.not_in(loaded.excluded),
-            Exercise.equipment == original.equipment,
             Exercise.level == original.level,
         )
         .order_by(Exercise.id)
@@ -324,6 +327,11 @@ def _candidates(db: Session, user_id: UUID, loaded: LoadedContext) -> list[Exerc
     ]
     matches.sort(
         key=lambda row: (
+            (
+                not is_guided_or_machine(row.source_id, row.equipment)
+                if original.level == "beginner"
+                else False
+            ),
             row.mechanic != original.mechanic,
             row.force != original.force,
             row.category != original.category,
@@ -345,8 +353,8 @@ def suggest(
             provider=provider,
             options=[],
             revision=loaded.revision,
-            message="Nenhuma alternativa habilitada com os mesmos músculos primários, "
-            "equipamento e nível, fora dos exercícios já presentes neste dia.",
+            message="Nenhuma alternativa habilitada com os mesmos músculos primários "
+            "e nível, fora dos exercícios já presentes neste dia.",
         )
     wire = {
         "workout": loaded.workout,

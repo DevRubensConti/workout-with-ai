@@ -15,7 +15,7 @@ from uuid import UUID
 from src.workouts.generator import rules
 from src.workouts.generator.rules import GOALS, LEVELS, MUSCLE_LABELS, TIER, Goal, Level
 from src.workouts.generator.splits import Item, get_split
-from src.workouts.generator.staples import SLOTS, Slot
+from src.workouts.generator.staples import SLOTS, Slot, is_guided_or_machine
 
 LEVEL_LABELS = {"beginner": "iniciante", "intermediate": "intermediário", "expert": "avançado"}
 
@@ -127,6 +127,10 @@ def _candidates(
         if _level_index(info.level) > _level_index(level):
             continue
         candidates.append(info)
+    if level == "beginner":
+        candidates.sort(
+            key=lambda info: not is_guided_or_machine(info.source_id, info.equipment)
+        )
     return candidates
 
 

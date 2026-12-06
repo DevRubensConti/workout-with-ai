@@ -16,6 +16,14 @@ from typing import Literal
 
 Role = Literal["compound", "isolation"]
 
+GUIDED_EQUIPMENT_MARKERS = ("machine", "cable", "leverage", "smith")
+
+
+def is_guided_or_machine(source_id: str | None, equipment: str | None) -> bool:
+    """Identifica movimentos guiados ou realizados em máquinas/cabos/Smith."""
+    text = f"{source_id or ''} {equipment or ''}".lower().replace("-", " ").replace("_", " ")
+    return any(marker in text for marker in GUIDED_EQUIPMENT_MARKERS)
+
 
 @dataclass(frozen=True)
 class Slot:

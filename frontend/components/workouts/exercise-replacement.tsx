@@ -171,8 +171,8 @@ export function ExerciseReplacement({
           <header className="space-y-2 pr-12">
             <DialogTitle>Trocar {name}</DialogTitle>
             <DialogDescription>
-              Compare até 3 alternativas com os mesmos músculos primários,
-              equipamento e nível. A IA pode errar; confirme a adequação com um
+              Compare até 3 alternativas com os mesmos músculos primários
+              e nível, podendo variar o equipamento. A IA pode errar; confirme a adequação com um
               profissional. A ausência de sinalização não garante segurança ou
               ausência de dor.
             </DialogDescription>
