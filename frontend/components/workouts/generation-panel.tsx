@@ -15,6 +15,12 @@ interface GenerationPanelProps {
   mode: 'draft' | 'saved';
 }
 
+const formatWeeklySets = (sets: number) =>
+  new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(sets);
+
 // Explica de onde vêm as escolhas do treino: metas, fundamentos e fontes.
 export function GenerationPanel({ info, mode }: GenerationPanelProps) {
   const draft = mode === 'draft';
@@ -72,14 +78,14 @@ export function GenerationPanel({ info, mode }: GenerationPanelProps) {
                       <span>{entry.label}</span>
                       <span className="text-data tabular-nums">
                         {entry.target > 0
-                          ? `${entry.sets}/${entry.target}`
-                          : `${entry.sets} · sem meta definida`}
+                          ? `${formatWeeklySets(entry.sets)}/${entry.target}`
+                          : `${formatWeeklySets(entry.sets)} · sem meta definida`}
                       </span>
                     </div>
                     {entry.target > 0 && (
                       <div
                         role="progressbar"
-                        aria-label={`${entry.label}: ${entry.sets} de ${entry.target} séries`}
+                        aria-label={`${entry.label}: ${formatWeeklySets(entry.sets)} de ${entry.target} séries`}
                         aria-valuemin={0}
                         aria-valuemax={entry.target}
                         aria-valuenow={entry.sets}

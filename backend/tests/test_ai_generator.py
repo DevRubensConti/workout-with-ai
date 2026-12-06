@@ -2,7 +2,8 @@ import copy
 import json
 import math
 import re
-from collections import Counter
+from collections import defaultdict
+from pathlib import Path
 from uuid import UUID
 
 import httpx
@@ -15,6 +16,8 @@ from src.config import get_settings
 from src.workouts import ai_provider
 from src.workouts.exercises.models import DisabledExercise, Exercise
 from src.workouts.generator import ai_service, rules
+from src.workouts.generator.evidence import guideline_reference_payload
+from src.workouts.generator.rag_retrieval import RetrievedRagContext
 from tests.test_training_profile import PROFILE
 from tests.test_workout_generator_api import BODY, register, seeded  # noqa: F401
 
@@ -42,6 +45,11 @@ def ready(client, session_factory, monkeypatch):
     )
     monkeypatch.setattr(ai_service, "get_settings", lambda: settings)
     monkeypatch.setattr(ai_provider, "get_settings", lambda: settings)
+    monkeypatch.setattr(
+        ai_service,
+        "retrieve_rag_context",
+        lambda *_: RetrievedRagContext(guidelines=[], templates=[], references={}),
+    )
     baseline = client.post("/workouts/generate", json=BODY).json()
     with session_factory() as session:
         rows = session.scalars(select(Exercise)).all()
@@ -131,7 +139,9 @@ def mock_gemini(monkeypatch, output, *, status_code=200, response_body=None, err
     return captured
 
 
-def test_ai_final_plan_uses_profile_references_and_questionnaire(client, ready, monkeypatch):
+def test_ai_final_plan_uses_profile_references_and_questionnaire(
+    client, ready, monkeypatch, session_factory
+):
     captured = mock_gemini(monkeypatch, ready)
     response = client.post("/workouts/generate-ai", json=AI_BODY)
     assert response.status_code == 200, response.text
@@ -150,7 +160,9 @@ def test_ai_final_plan_uses_profile_references_and_questionnaire(client, ready, 
         and item["doi"] == rules.REFERENCE_META[item["id"]].doi
         for item in plan["references"]
     )
-    volume = Counter()
+    volume: defaultdict[str, float] = defaultdict(float)
+    with session_factory() as session:
+        catalog = {str(row.id): row for row in session.scalars(select(Exercise))}
     for day in plan["days"]:
         seconds = sum(
             rules.SETUP_SECONDS_PER_EXERCISE
@@ -159,8 +171,19 @@ def test_ai_final_plan_uses_profile_references_and_questionnaire(client, ready, 
         )
         assert day["estimated_minutes"] == rules.WARMUP_MINUTES + math.ceil(seconds / 60)
         for item in day["exercises"]:
-            volume[item["muscle_group"]] += item["sets"]
-    assert all(item["sets"] == volume[item["muscle"]] for item in plan["weekly_volume"])
+            row = catalog[item["exercise_id"]]
+            for muscle, sets in rules.exercise_volume(
+                row.primary_muscles or (row.muscle_group,),
+                row.secondary_muscles or (),
+                item["sets"],
+            ).items():
+                volume[muscle] += sets
+            untracked_group = rules.normalize_muscle(row.muscle_group)
+            if untracked_group not in rules.TIER:
+                volume[untracked_group] += item["sets"]
+    assert all(
+        item["sets"] == pytest.approx(volume[item["muscle"]]) for item in plan["weekly_volume"]
+    )
     assert client.get("/workouts").json() == []
     request = captured[0]
     assert request.headers["x-goog-api-key"] == "fake-key-for-offline-tests"
@@ -189,6 +212,81 @@ def test_ai_final_plan_uses_profile_references_and_questionnaire(client, ready, 
     assert "password" not in context and "user_id" not in context
     assert sent["generationConfig"]["responseMimeType"] == "application/json"
     assert sent["generationConfig"]["maxOutputTokens"] == 32768
+
+
+def test_ai_plan_accepts_guideline_claim_citations(client, ready, monkeypatch):
+    guidelines_path = Path(__file__).parents[1] / "data" / "guidelines.json"
+    guidelines = json.loads(guidelines_path.read_text(encoding="utf-8-sig"))
+    claim = guidelines["claims"][0]
+    sources = {source["id"]: source for source in guidelines["sources"]}
+    citation = guideline_reference_payload(claim, sources)
+    original_payload = rules.ai_rules_payload
+
+    def payload_with_guideline(goal, level, focus_muscles=()):
+        payload = original_payload(goal, level, focus_muscles)
+        payload["references"][citation["id"]] = citation
+        return payload
+
+    monkeypatch.setattr(rules, "ai_rules_payload", payload_with_guideline)
+    output = copy.deepcopy(ready)
+    output["rationale"] = [f"Considere a evidência [{citation['id']}] e a regra [R1]."]
+    output["reference_ids"] = ["R1", citation["id"]]
+    mock_gemini(monkeypatch, output)
+
+    response = client.post("/workouts/generate-ai", json=AI_BODY)
+
+    assert response.status_code == 200, response.text
+    references = {item["id"]: item for item in response.json()["references"]}
+    assert set(references) == {"R1", "R3", citation["id"]}
+    assert references[citation["id"]]["text"] == citation["text"]
+
+
+def test_ai_prompt_includes_retrieved_guidelines_and_examples(client, ready, monkeypatch):
+    guidelines_path = Path(__file__).parents[1] / "data" / "guidelines.json"
+    guidelines = json.loads(guidelines_path.read_text(encoding="utf-8-sig"))
+    claim = guidelines["claims"][0]
+    sources = {source["id"]: source for source in guidelines["sources"]}
+    citation = guideline_reference_payload(claim, sources)
+    retrieved_guidelines = [
+        {
+            "citation_id": citation["id"],
+            "content": "Recomendação aplicável ao objetivo.",
+            "reference": citation,
+        }
+    ]
+    retrieved_templates = [
+        {"title": "Modelo exemplo", "content": "Exemplo de divisão semanal."}
+    ]
+    queries = []
+    monkeypatch.setattr(
+        ai_service,
+        "retrieve_rag_context",
+        lambda _db, query: (
+            queries.append(query)
+            or RetrievedRagContext(
+                guidelines=retrieved_guidelines,
+                templates=retrieved_templates,
+                references={citation["id"]: citation},
+            )
+        ),
+    )
+    output = copy.deepcopy(ready)
+    output["rationale"] = [f"Considere a evidência [{citation['id']}] e a regra [R1]."]
+    output["reference_ids"] = ["R1", citation["id"]]
+    captured = mock_gemini(monkeypatch, output)
+
+    response = client.post("/workouts/generate-ai", json=AI_BODY)
+
+    assert response.status_code == 200, response.text
+    plan_references = {item["id"]: item for item in response.json()["references"]}
+    assert plan_references[citation["id"]]["text"] == citation["text"]
+    request_payload = json.loads(captured[0].content)
+    context = json.loads(request_payload["contents"][0]["parts"][0]["text"])
+    assert context["retrieved_guidelines"] == retrieved_guidelines
+    assert context["retrieved_templates"] == retrieved_templates
+    assert citation["id"] in context["references"]
+    assert "Desconforto em movimentos acima da cabeça" not in queries[0]
+    assert "Prefiro halteres" not in queries[0]
 
 
 def test_output_budget_is_configurable_without_retry_or_accepting_truncated_json(
@@ -630,6 +728,11 @@ def test_admin_ollama_generation_uses_same_validation(
     )
     monkeypatch.setattr(ai_service, "get_settings", lambda: settings)
     monkeypatch.setattr(ai_provider, "get_settings", lambda: settings)
+    monkeypatch.setattr(
+        ai_service,
+        "retrieve_rag_context",
+        lambda *_: pytest.fail("Ollama must not call Gemini embeddings or RAG retrieval."),
+    )
     real_client = httpx.Client
     captured = []
     real_call = ai_service._call_ai_plan

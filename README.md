@@ -507,7 +507,7 @@ nao publicados, mesmo para amigos ou para o dono; esses ficam em **Meus treinos*
 Dados pessoais, cargas, notas e metadados privados nao aparecem na grade social.
 
 Antes de usar, execute `uv run alembic upgrade head` no backend e confirme
-`0017 (head)` com `uv run alembic current`.
+`0018 (head)` com `uv run alembic current`.
 Esta atualizacao reutiliza a coluna `bio` existente desde `0004` e nao exige
 uma nova migration alem de `0017`.
 
@@ -721,7 +721,41 @@ A tela de geracao agora usa `/workouts/generate-ai`, descrita abaixo.
   classificacao `mechanic` do catalogo e ruidosa, entao nao e usada para escolher).
 - `engine.py`: planeja series por dia, escolhe entre os candidatos (filtrando por nivel),
   alterna variacoes e ajusta ao tempo cortando do musculo mais "sobrando"
-  em relacao a meta. Sem tempo suficiente, o volume cai e a resposta avisa.
+  em relacao a meta. O volume semanal contabiliza series primarias como 1 e apenas
+  sinergistas secundarios curados como 0,5; o calculo e compartilhado com o gerador por IA.
+  Sem tempo suficiente, o volume cai e a resposta avisa.
+- `backend/data/workout_templates.json`: exemplos de referencia para a IA; podem incluir
+  exercicios do catalogo fora da lista curada do motor deterministico.
+- `backend/data/guidelines.json` usa o schema local `backend/data/schema.json`. Os claims
+  indexaveis devem estar `approved`; `reviewed_by` e `reviewed_at` ficam sem valor quando
+  nao ha metadados de auditoria confirmados. Os IDs dos claims sao canonicos nos dados;
+  quando forem recuperados, serao enviados/citados como `G:<claim-id>`, distintos das
+  referencias de regras `R1` a `R21`. Claims sao recuperados semanticamente para o Gemini;
+  templates recuperados servem apenas como exemplos e nao como evidencias citaveis.
+- Valide templates, catalogo e diretrizes com `uv run python -m src.scripts.validate_workout_templates <templates.json> <exercises.json> data/guidelines.json` a partir de `backend/`. Ambos os JSONs de dados e o schema devem
+  permanecer versionados junto ao backend.
+
+#### Armazenamento pgvector (migration 0018)
+
+A migration `0018` habilita a extensao `vector` no PostgreSQL e cria a tabela vazia
+`rag_documents`, com vetores de 768 dimensoes, metadados JSONB, hash do conteudo,
+modelo/dimensao do embedding e indice HNSW por similaridade cosseno. Ela nao importa
+os JSONs nem gera embeddings. Aplique com `uv run alembic upgrade head`; confirme
+`0018 (head)` com `uv run alembic current`. A migration nao remove a extensao no downgrade,
+pois ela pode ser compartilhada por outros objetos do banco.
+
+O indexador sincroniza somente claims e templates aprovados. Primeiro valide os arquivos
+sem chamadas externas com `uv run python -m src.scripts.index_rag_documents --dry-run`.
+Para indexar, configure `GEMINI_API_KEY` e `DATABASE_URL` e execute
+`uv run python -m src.scripts.index_rag_documents`. O modelo de embeddings padrao e
+`gemini-embedding-2`; `GEMINI_EMBEDDING_MODEL` pode substitui-lo, e qualquer mudanca de
+modelo ou hash do documento gera novo embedding. O processo remove da tabela documentos
+antigos que ja nao existem nas fontes. Esta etapa envia somente os textos da base de
+evidencias e dos modelos ao Gemini; nao envia perfil, queixas ou preferencias de usuarios.
+Na busca durante a geracao, o embedding usa objetivo, nivel, divisao, dias, duracao e foco
+muscular; nao inclui perfil, queixas ou texto livre de preferencias.
+Depois de atualizar os metadados de citacao dos claims, execute o indexador novamente:
+metadados sao sincronizados sem regenerar embeddings se hash e modelo forem os mesmos.
 
 **Pendente antes de abrir para mais gente:** as faixas de series por semana sao heuristicas
 conservadoras e as referencias foram escritas a partir de fontes conhecidas; ambas precisam
@@ -741,7 +775,9 @@ provedores. Falhas do Ollama nunca encaminham dados ao Google.
 
 Os transportes estao em `backend/src/workouts/ai_provider.py`; o planejamento
 e as validacoes locais continuam separados em `generator/ai_service.py` e
-`replacements/service.py`. Nao ha RAG nem fine-tuning nesta etapa.
+`replacements/service.py`. A migration `0018` e o indexador preparam o armazenamento;
+a busca semantica integrada ao Gemini recupera ate 5 claims e 3 templates por consulta.
+O Ollama nao usa embeddings remotos. Tambem nao ha fine-tuning.
 
 Configuracao **opcional** no ambiente do backend, sem alterar as variaveis Gemini:
 

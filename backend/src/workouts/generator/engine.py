@@ -7,7 +7,7 @@ exercícios entre os candidatos curados -> ajuste ao tempo -> volume semanal res
 
 import math
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from uuid import UUID
@@ -29,6 +29,8 @@ class ExerciseInfo:
     equipment: str | None
     level: str
     images: tuple[str, ...]
+    primary_muscles: tuple[str, ...] = ()
+    secondary_muscles: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -65,7 +67,7 @@ class PlannedDay:
 @dataclass(frozen=True)
 class WeeklyVolume:
     muscle: str
-    achieved: int
+    achieved: float
     target: int
 
 
@@ -91,6 +93,24 @@ def _estimate_minutes(exercises: list[PlannedExercise]) -> int:
         for e in exercises
     )
     return rules.WARMUP_MINUTES + math.ceil(seconds / 60)
+
+
+def _exercise_volume(exercise: PlannedExercise, sets: int) -> dict[str, float]:
+    return rules.exercise_volume(
+        exercise.info.primary_muscles or (exercise.muscle,),
+        exercise.info.secondary_muscles,
+        sets,
+    )
+
+
+def _update_volume(
+    achieved: defaultdict[str, float],
+    exercise: PlannedExercise,
+    sets: int,
+    multiplier: float,
+) -> None:
+    for muscle, volume in _exercise_volume(exercise, sets).items():
+        achieved[muscle] += volume * multiplier
 
 
 def _candidates(
@@ -186,16 +206,29 @@ def _fit_time(days: list[PlannedDay], budget_minutes: int, targets: dict[str, in
     primeiro reduz séries (até o mínimo), depois remove exercícios. Empates: isoladores e
     exercícios do fim do dia saem antes.
     """
-    achieved: Counter[str] = Counter()
+    achieved: defaultdict[str, float] = defaultdict(float)
     for day in days:
         for exercise in day.exercises:
-            achieved[exercise.muscle] += exercise.sets
+            _update_volume(achieved, exercise, exercise.sets, 1.0)
+
+    def volume_ratio(exercise: PlannedExercise) -> float:
+        per_set = _exercise_volume(exercise, 1)
+        contributions = [
+            (achieved[muscle] / targets[muscle], value)
+            for muscle, value in per_set.items()
+            if muscle in targets and targets[muscle] > 0
+        ]
+        if not contributions:
+            return achieved[exercise.muscle] / targets[exercise.muscle]
+        weighted_ratio = sum(ratio * value for ratio, value in contributions)
+        total_contribution = sum(value for _, value in contributions)
+        return weighted_ratio / total_contribution
 
     def victim(entries: list[tuple[PlannedDay, PlannedExercise]]):
         return min(
             entries,
             key=lambda entry: (
-                -achieved[entry[1].muscle] / targets[entry[1].muscle],
+                -volume_ratio(entry[1]),
                 entry[1].keep_score,
                 -entry[0].exercises.index(entry[1]),
             ),
@@ -209,14 +242,14 @@ def _fit_time(days: list[PlannedDay], budget_minutes: int, targets: dict[str, in
         if reducible:
             _, exercise = victim(reducible)
             exercise.sets -= 1
-            achieved[exercise.muscle] -= 1
+            _update_volume(achieved, exercise, 1, -1.0)
         else:
             removable = [(day, e) for day, e in entries if len(day.exercises) > 1]
             if not removable:
                 return trimmed
             day, exercise = victim(removable)
             day.exercises.remove(exercise)
-            achieved[exercise.muscle] -= exercise.sets
+            _update_volume(achieved, exercise, exercise.sets, -1.0)
         trimmed = True
 
 
@@ -266,13 +299,13 @@ def generate(params: GenerationInput, catalog: Mapping[str, ExerciseInfo]) -> Ge
     for day in days:
         day.minutes = _estimate_minutes(day.exercises)
 
-    achieved: Counter[str] = Counter()
+    achieved: defaultdict[str, float] = defaultdict(float)
     for day in days:
         for exercise in day.exercises:
-            achieved[exercise.muscle] += exercise.sets
+            _update_volume(achieved, exercise, exercise.sets, 1.0)
     weekly = [
-        WeeklyVolume(muscle, achieved[muscle], targets[muscle])
-        for muscle in targets
+        WeeklyVolume(muscle, float(achieved[muscle]), targets.get(muscle, 0))
+        for muscle in TIER
     ]
 
     if any_trimmed:

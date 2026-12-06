@@ -16,10 +16,12 @@ O que mudou em relação a "2026.11-sem-filtro-queixas" está em CHANGELOG, no f
 """
 
 import re
+import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Literal, Optional
 
-RULES_VERSION = "2026.11b-triagem-e-queixas"
+RULES_VERSION = "2026.12-volume-fracionado"
 REVIEW_STATUS = "pendente_revisao_profissional"
 
 Goal = Literal["hypertrophy", "strength", "fat_loss", "general_health"]
@@ -227,6 +229,32 @@ TIER: dict[str, Literal["major", "back", "minor"]] = {
 
 MAJOR_MUSCLES = tuple(m for m, tier in TIER.items() if tier in ("major", "back"))
 BACK_MUSCLES = tuple(m for m, tier in TIER.items() if tier == "back")
+
+
+def _muscle_key(value: str) -> str:
+    folded = unicodedata.normalize("NFKD", value.casefold())
+    without_accents = "".join(char for char in folded if not unicodedata.combining(char))
+    return " ".join(re.sub(r"[-_]+", " ", without_accents).split())
+
+
+_MUSCLE_ALIASES = {_muscle_key(muscle): muscle for muscle in TIER}
+_MUSCLE_ALIASES.update(
+    {_muscle_key(label): muscle for muscle, label in MUSCLE_LABELS.items()}
+)
+_MUSCLE_ALIASES.update(
+    {
+        "abdominais": "abdominals",
+        "isquiotibiais": "hamstrings",
+        "inferior das costas": "lower back",
+        "lombar": "lower back",
+    }
+)
+
+
+def normalize_muscle(muscle: str) -> str:
+    """Converte nomes canônicos e localizados para a chave usada pelo gerador."""
+    key = _muscle_key(muscle)
+    return _MUSCLE_ALIASES.get(key, key)
 
 # Níveis definidos pelo histórico de treino, como no posicionamento do ACSM [R3].
 # O app deve perguntar o histórico, e não deixar o usuário escolher o rótulo.
@@ -558,6 +586,19 @@ VOLUME_WARNING_RATIO = 0.75
 # Contagem fracionada: série indireta vale meia série para o músculo. Foi o método
 # que melhor previu ganhos de hipertrofia e força na meta-regressão de [R10].
 INDIRECT_SET_WEIGHT = 0.5
+PRIMARY_WEIGHT = 1.0
+SECONDARY_WEIGHT = INDIRECT_SET_WEIGHT
+
+SYNERGISTS: dict[str, frozenset[str]] = {
+    "chest": frozenset({"triceps", "shoulders"}),
+    "shoulders": frozenset({"triceps"}),
+    "lats": frozenset({"biceps", "middle back"}),
+    "middle back": frozenset({"biceps", "lats", "shoulders"}),
+    "quadriceps": frozenset({"glutes"}),
+    "hamstrings": frozenset({"glutes"}),
+    "glutes": frozenset({"hamstrings"}),
+    "lower back": frozenset({"hamstrings", "glutes"}),
+}
 
 
 def _round_half_up(x: float) -> int:
@@ -597,6 +638,21 @@ def effective_sets(direct_sets: float, indirect_sets: float) -> float:
     return direct_sets + INDIRECT_SET_WEIGHT * indirect_sets
 
 
+def exercise_volume(
+    primary_muscles: Iterable[str] | None,
+    secondary_muscles: Iterable[str] | None,
+    sets: int,
+) -> dict[str, float]:
+    """Distribui séries por músculos primários e sinergistas secundários curados."""
+    primary = {normalize_muscle(muscle) for muscle in primary_muscles or ()}
+    secondary = {normalize_muscle(muscle) for muscle in secondary_muscles or ()}
+    volume = {muscle: sets * PRIMARY_WEIGHT for muscle in primary if muscle in TIER}
+    allowed_secondary = set().union(*(SYNERGISTS.get(muscle, frozenset()) for muscle in primary))
+    for muscle in secondary.intersection(allowed_secondary, TIER).difference(primary):
+        volume[muscle] = volume.get(muscle, 0.0) + sets * SECONDARY_WEIGHT
+    return volume
+
+
 def effort_cue(goal: Goal, level: Level) -> str:
     rules = GOALS[goal]
     if level == "beginner" and rules.beginner_effort_cue:
@@ -621,6 +677,9 @@ def reference_payload(ref_id: str) -> dict[str, str | None]:
 
 AI_INSTRUCTIONS = (
     "Use exatamente os alvos numéricos fornecidos; não os altere nem crie novos.",
+    "O volume efetivo conta cada série para o músculo primário e meia série apenas para "
+    "sinergistas secundários definidos pelo sistema; outros músculos secundários não contam. "
+    "O servidor calcula o volume final. Considere esse método ao justificar o volume [R10].",
     "Cite apenas os IDs de referência presentes em 'references'; não invente fontes.",
     "Considere as queixas relatadas com prudência, sem tratá-las como diagnóstico ou "
     "garantir segurança.",
@@ -649,7 +708,7 @@ def ai_rules_payload(
         *_method_notes(),
     )
     refs = sorted(
-        _cited_ids((*rules.rationale, *notes)) | set(rules.references),
+        _cited_ids((*rules.rationale, *notes, *AI_INSTRUCTIONS)) | set(rules.references),
         key=_ref_order,
     )
     return {
@@ -700,7 +759,7 @@ def validate_rules() -> list[str]:
         problems.append("REFERENCES e REFERENCE_META têm IDs diferentes")
 
     all_texts = [
-        FREQUENCY_NOTE, FREQUENCY_ONE_NOTE, SPLIT_CHOICE_NOTE, PREGNANCY_NOTE,
+        *AI_INSTRUCTIONS, FREQUENCY_NOTE, FREQUENCY_ONE_NOTE, SPLIT_CHOICE_NOTE, PREGNANCY_NOTE,
         OLDER_ADULT_NOTE, *_method_notes(), *LEVEL_DEFINITIONS.values(),
     ]
     for goal, rules in GOALS.items():
@@ -737,6 +796,10 @@ if _problems:
 
 
 CHANGELOG = """
+2026.12-volume-fracionado
+- Volume semanal efetivo unificado: músculo primário = 1 série; sinergista secundário
+  curado = 0,5 série [R10]. O catálogo não define sozinho quais secundários contam.
+
 2026.11b-triagem-e-queixas
 - Corrige arredondamento bancário (round(4.5) == 4): força/intermediário dava 8 séries
   de costas em vez de 9; foco em alvo 10 dava +2 em vez de +3.

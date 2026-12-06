@@ -1,5 +1,6 @@
 import itertools
 import uuid
+from dataclasses import replace
 
 import pytest
 
@@ -55,6 +56,7 @@ def build_catalog() -> dict[str, ExerciseInfo]:
             equipment="barbell",
             level=level,
             images=(f"{source_id}/0.jpg",),
+            primary_muscles=(muscle,),
         )
     return catalog
 
@@ -95,6 +97,30 @@ def test_knowledge_base_is_consistent():
             assert len(set(slot.candidates)) == len(slot.candidates)
 
 
+def test_exercise_volume_counts_only_curated_synergists():
+    assert rules.exercise_volume(
+        ["peito"],
+        ["tríceps", "ombros", "panturrilhas"],
+        3,
+    ) == {"chest": 3.0, "triceps": 1.5, "shoulders": 1.5}
+
+
+def test_exercise_volume_deduplicates_muscles_and_excludes_primary_from_secondary():
+    assert rules.exercise_volume(
+        ["chest", "peito", "shoulders"],
+        ["triceps", "triceps", "ombros"],
+        4,
+    ) == {"chest": 4.0, "shoulders": 4.0, "triceps": 2.0}
+
+
+def test_lower_back_primary_credits_only_curated_secondary_muscles():
+    assert rules.exercise_volume(
+        ["lower back"],
+        ["isquiotibiais", "glúteos", "panturrilhas"],
+        3,
+    ) == {"hamstrings": 1.5, "glutes": 1.5}
+
+
 @pytest.mark.parametrize(
     ("goal", "level", "days", "minutes"),
     list(itertools.product(GOALS, LEVELS, range(2, 7), (45, 90))),
@@ -123,8 +149,13 @@ def test_every_combination_produces_a_valid_plan(catalog, goal, level, days, min
     total = {w.muscle: w.achieved for w in result.weekly}
     for day in result.days:
         for e in day.exercises:
-            total[e.muscle] -= e.sets
-    assert all(value == 0 for value in total.values())
+            for muscle, value in rules.exercise_volume(
+                e.info.primary_muscles or (e.muscle,),
+                e.info.secondary_muscles,
+                e.sets,
+            ).items():
+                total[muscle] -= value
+    assert all(value == pytest.approx(0.0) for value in total.values())
     assert result.rationale and result.reference_ids
     assert set(result.reference_ids) <= set(rules.REFERENCES)
 
@@ -132,8 +163,12 @@ def test_every_combination_produces_a_valid_plan(catalog, goal, level, days, min
 def test_ai_rules_payload_includes_all_cited_references():
     for goal in GOALS:
         payload = rules.ai_rules_payload(goal, "beginner")
-        cited = rules._cited_ids((*payload["rationale"], *payload["notes"]))
+        cited = rules._cited_ids(
+            (*payload["rationale"], *payload["notes"], *payload["instructions"])
+        )
         assert cited <= set(payload["references"])
+        assert any("volume efetivo" in line.lower() for line in payload["instructions"])
+        assert "R10" in cited
         assert all(
             reference["text"] == rules.REFERENCES[ref_id]
             for ref_id, reference in payload["references"].items()
@@ -227,6 +262,32 @@ def test_focus_muscle_gets_more_weekly_sets(catalog):
 
     assert sets(focused, "biceps") > sets(base, "biceps")
     assert any("foco" in line for line in focused.rationale)
+
+
+def test_rules_generated_weekly_volume_credits_fractional_synergies(catalog):
+    with_chest_synergies = {
+        source_id: replace(
+            info,
+            secondary_muscles=("triceps",) if info.muscle_group == "chest" else (),
+        )
+        for source_id, info in catalog.items()
+    }
+    result = generate(params(days_per_week=4, session_minutes=120), with_chest_synergies)
+    triceps_direct = sum(
+        exercise.sets
+        for day in result.days
+        for exercise in day.exercises
+        if exercise.muscle == "triceps"
+    )
+    chest_sets = sum(
+        exercise.sets
+        for day in result.days
+        for exercise in day.exercises
+        if exercise.muscle == "chest"
+    )
+    triceps_volume = next(entry.achieved for entry in result.weekly if entry.muscle == "triceps")
+
+    assert triceps_volume == triceps_direct + chest_sets * 0.5
 
 
 def test_missing_exercises_are_skipped_and_empty_catalog_yields_empty_result(catalog):

@@ -106,7 +106,7 @@ class GeneratedDay(BaseModel):
 class WeeklyVolumeOut(BaseModel):
     muscle: str
     label: str
-    sets: int
+    sets: float
     target: int
 
 

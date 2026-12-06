@@ -1,0 +1,2177 @@
+{
+  "$schema": "./schema.json",
+  "schema_version": "1.0.0",
+  "dataset": {
+    "name": "Base de evidências — Treino resistido e atividade física",
+    "language": "pt-BR",
+    "generated_at": "2026-12-06",
+    "evidence_cutoff": "2026-12-06",
+    "source_document": "https://claude.ai/artifact/A1CvwfiWFHB9S2CU6vrMDG",
+    "disclaimer": "Conteúdo educativo baseado em médias de grupo. Não substitui avaliação de profissional de educação física ou médico."
+  },
+  "sources": [
+    {
+      "id": "oms-2020",
+      "type": "diretriz",
+      "organization": "Organização Mundial da Saúde",
+      "title": "World Health Organization 2020 guidelines on physical activity and sedentary behaviour",
+      "authors": [
+        "Bull FC",
+        "Al-Ansari SS",
+        "Biddle S",
+        "et al."
+      ],
+      "year": 2020,
+      "journal": "British Journal of Sports Medicine",
+      "volume": "54",
+      "issue": "24",
+      "pages": "1451-1462",
+      "doi": "10.1136/bjsports-2020-102955",
+      "url": "https://doi.org/10.1136/bjsports-2020-102955",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "pag-2018",
+      "type": "diretriz",
+      "organization": "U.S. Department of Health and Human Services",
+      "title": "The Physical Activity Guidelines for Americans",
+      "authors": [
+        "Piercy KL",
+        "Troiano RP",
+        "Ballard RM",
+        "et al."
+      ],
+      "year": 2018,
+      "journal": "JAMA",
+      "volume": "320",
+      "issue": "19",
+      "pages": "2020-2028",
+      "doi": "10.1001/jama.2018.14854",
+      "url": "https://doi.org/10.1001/jama.2018.14854",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "guia-br-2021",
+      "type": "diretriz",
+      "organization": "Ministério da Saúde (Brasil)",
+      "title": "Guia de Atividade Física para a População Brasileira",
+      "authors": [
+        "Ministério da Saúde"
+      ],
+      "year": 2021,
+      "journal": null,
+      "volume": null,
+      "issue": null,
+      "pages": null,
+      "doi": null,
+      "url": "https://bvsms.saude.gov.br/",
+      "doi_verified": false,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "ritti-dias-2021",
+      "type": "diretriz",
+      "organization": "Ministério da Saúde (Brasil)",
+      "title": "Atividade física para adultos: Guia de Atividade Física para a População Brasileira",
+      "authors": [
+        "Ritti-Dias RM",
+        "Trapé AA",
+        "Farah BQ",
+        "et al."
+      ],
+      "year": 2021,
+      "journal": "Revista Brasileira de Atividade Física & Saúde",
+      "volume": "26",
+      "issue": null,
+      "pages": "e0215",
+      "doi": "10.12820/rbafs.26e0215",
+      "url": "https://doi.org/10.12820/rbafs.26e0215",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "acsm-2011",
+      "type": "posicionamento",
+      "organization": "American College of Sports Medicine",
+      "title": "Quantity and quality of exercise for developing and maintaining cardiorespiratory, musculoskeletal, and neuromotor fitness in apparently healthy adults: guidance for prescribing exercise",
+      "authors": [
+        "Garber CE",
+        "Blissmer B",
+        "Deschenes MR",
+        "et al."
+      ],
+      "year": 2011,
+      "journal": "Medicine & Science in Sports & Exercise",
+      "volume": "43",
+      "issue": "7",
+      "pages": "1334-1359",
+      "doi": "10.1249/MSS.0b013e318213fefb",
+      "url": "https://doi.org/10.1249/MSS.0b013e318213fefb",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "acsm-2026",
+      "type": "posicionamento",
+      "organization": "American College of Sports Medicine",
+      "title": "Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews",
+      "authors": [
+        "Currier BS",
+        "D'Souza AC",
+        "Fiatarone Singh MA",
+        "et al.",
+        "Phillips SM"
+      ],
+      "year": 2026,
+      "journal": "Medicine & Science in Sports & Exercise",
+      "volume": "58",
+      "issue": "4",
+      "pages": "851-872",
+      "doi": "10.1249/MSS.0000000000003897",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "acsm-2009",
+      "type": "posicionamento",
+      "organization": "American College of Sports Medicine",
+      "title": "Progression models in resistance training for healthy adults",
+      "authors": [
+        "Ratamess NA",
+        "Alvar BA",
+        "Evetoch TK",
+        "et al."
+      ],
+      "year": 2009,
+      "journal": "Medicine & Science in Sports & Exercise",
+      "volume": "41",
+      "issue": "3",
+      "pages": "687-708",
+      "doi": "10.1249/MSS.0b013e3181915670",
+      "url": "https://doi.org/10.1249/MSS.0b013e3181915670",
+      "doi_verified": true,
+      "superseded_by": "acsm-2026",
+      "notes": null
+    },
+    {
+      "id": "nsca-2019",
+      "type": "posicionamento",
+      "organization": "National Strength and Conditioning Association",
+      "title": "Resistance Training for Older Adults: Position Statement From the National Strength and Conditioning Association",
+      "authors": [
+        "Fragala MS",
+        "Cadore EL",
+        "Dorgo S",
+        "Izquierdo M",
+        "Kraemer WJ",
+        "Peterson MD",
+        "Ryan ED"
+      ],
+      "year": 2019,
+      "journal": "Journal of Strength and Conditioning Research",
+      "volume": "33",
+      "issue": "8",
+      "pages": "2019-2052",
+      "doi": "10.1519/JSC.0000000000003230",
+      "url": "https://doi.org/10.1519/JSC.0000000000003230",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "lloyd-2014",
+      "type": "posicionamento",
+      "organization": "Consenso internacional (UKSCA e outras)",
+      "title": "Position statement on youth resistance training: the 2014 International Consensus",
+      "authors": [
+        "Lloyd RS",
+        "Faigenbaum AD",
+        "Stone MH",
+        "et al."
+      ],
+      "year": 2014,
+      "journal": "British Journal of Sports Medicine",
+      "volume": "48",
+      "issue": "7",
+      "pages": "498-505",
+      "doi": "10.1136/bjsports-2013-092952",
+      "url": "https://doi.org/10.1136/bjsports-2013-092952",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "riebe-2015",
+      "type": "consenso",
+      "organization": "American College of Sports Medicine",
+      "title": "Updating ACSM's Recommendations for Exercise Preparticipation Health Screening",
+      "authors": [
+        "Riebe D",
+        "Franklin BA",
+        "Thompson PD",
+        "et al."
+      ],
+      "year": 2015,
+      "journal": "Medicine & Science in Sports & Exercise",
+      "volume": "47",
+      "issue": "8",
+      "pages": "2473-2479",
+      "doi": "10.1249/MSS.0000000000000664",
+      "url": "https://doi.org/10.1249/MSS.0000000000000664",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "pelland-2025",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "The Resistance Training Dose Response: Meta-Regressions Exploring the Effects of Weekly Volume and Frequency on Muscle Hypertrophy and Strength Gains",
+      "authors": [
+        "Pelland JC",
+        "Remmert JF",
+        "Robinson ZP",
+        "Hinson SR",
+        "Zourdos MC"
+      ],
+      "year": 2026,
+      "journal": "Sports Medicine",
+      "volume": "56",
+      "issue": "2",
+      "pages": "481-505",
+      "doi": "10.1007/s40279-025-02344-w",
+      "url": "https://doi.org/10.1007/s40279-025-02344-w",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": "Publicado online em dez/2025."
+    },
+    {
+      "id": "schoenfeld-2017-volume",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Dose-response relationship between weekly resistance training volume and increases in muscle mass: A systematic review and meta-analysis",
+      "authors": [
+        "Schoenfeld BJ",
+        "Ogborn D",
+        "Krieger JW"
+      ],
+      "year": 2017,
+      "journal": "Journal of Sports Sciences",
+      "volume": "35",
+      "issue": "11",
+      "pages": "1073-1082",
+      "doi": "10.1080/02640414.2016.1210197",
+      "url": "https://doi.org/10.1080/02640414.2016.1210197",
+      "doi_verified": false,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "ralston-2017",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "The Effect of Weekly Set Volume on Strength Gain: A Meta-Analysis",
+      "authors": [
+        "Ralston GW",
+        "Kilgore L",
+        "Wyatt FB",
+        "Baker JS"
+      ],
+      "year": 2017,
+      "journal": "Sports Medicine",
+      "volume": "47",
+      "issue": "12",
+      "pages": "2585-2601",
+      "doi": "10.1007/s40279-017-0762-7",
+      "url": "https://doi.org/10.1007/s40279-017-0762-7",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "krieger-2009",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Single versus multiple sets of resistance exercise: a meta-regression",
+      "authors": [
+        "Krieger JW"
+      ],
+      "year": 2009,
+      "journal": "Journal of Strength and Conditioning Research",
+      "volume": "23",
+      "issue": "6",
+      "pages": null,
+      "doi": null,
+      "url": null,
+      "doi_verified": false,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "krieger-2010",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Single vs. multiple sets of resistance exercise for muscle hypertrophy: a meta-analysis",
+      "authors": [
+        "Krieger JW"
+      ],
+      "year": 2010,
+      "journal": "Journal of Strength and Conditioning Research",
+      "volume": "24",
+      "issue": "4",
+      "pages": null,
+      "doi": null,
+      "url": null,
+      "doi_verified": false,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "androulakis-2020",
+      "type": "revisao_sistematica",
+      "organization": null,
+      "title": "The Minimum Effective Training Dose Required to Increase 1RM Strength in Resistance-Trained Men: A Systematic Review and Meta-Analysis",
+      "authors": [
+        "Androulakis-Korakakis P",
+        "Fisher JP",
+        "Steele J"
+      ],
+      "year": 2020,
+      "journal": "Sports Medicine",
+      "volume": "50",
+      "issue": "4",
+      "pages": "751-765",
+      "doi": "10.1007/s40279-019-01236-0",
+      "url": "https://doi.org/10.1007/s40279-019-01236-0",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "schoenfeld-2016-freq",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Effects of Resistance Training Frequency on Measures of Muscle Hypertrophy: A Systematic Review and Meta-Analysis",
+      "authors": [
+        "Schoenfeld BJ",
+        "Ogborn D",
+        "Krieger JW"
+      ],
+      "year": 2016,
+      "journal": "Sports Medicine",
+      "volume": "46",
+      "issue": "11",
+      "pages": "1689-1697",
+      "doi": "10.1007/s40279-016-0543-8",
+      "url": "https://doi.org/10.1007/s40279-016-0543-8",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "schoenfeld-2019-freq",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "How many times per week should a muscle be trained to maximize muscle hypertrophy? A systematic review and meta-analysis of studies examining the effects of resistance training frequency",
+      "authors": [
+        "Schoenfeld BJ",
+        "Grgic J",
+        "Krieger J"
+      ],
+      "year": 2019,
+      "journal": "Journal of Sports Sciences",
+      "volume": "37",
+      "issue": "11",
+      "pages": "1286-1295",
+      "doi": null,
+      "url": "https://vuir.vu.edu.au/38370/",
+      "doi_verified": false,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "grgic-2018-freq",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Effect of Resistance Training Frequency on Gains in Muscular Strength: A Systematic Review and Meta-Analysis",
+      "authors": [
+        "Grgic J",
+        "Schoenfeld BJ",
+        "Davies TB",
+        "Lazinica B",
+        "Krieger JW",
+        "Pedisic Z"
+      ],
+      "year": 2018,
+      "journal": "Sports Medicine",
+      "volume": "48",
+      "issue": "5",
+      "pages": "1207-1220",
+      "doi": "10.1007/s40279-018-0872-x",
+      "url": "https://doi.org/10.1007/s40279-018-0872-x",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "ralston-2018",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Weekly Training Frequency Effects on Strength Gain: A Meta-Analysis",
+      "authors": [
+        "Ralston GW",
+        "Kilgore L",
+        "Wyatt FB",
+        "Buchan D",
+        "Baker JS"
+      ],
+      "year": 2018,
+      "journal": "Sports Medicine - Open",
+      "volume": "4",
+      "issue": null,
+      "pages": "36",
+      "doi": "10.1186/s40798-018-0149-9",
+      "url": "https://doi.org/10.1186/s40798-018-0149-9",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "freq-idosos-2021",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "A meta-regression of the effects of resistance training frequency on muscular strength and hypertrophy in adults over 60 years of age",
+      "authors": [],
+      "year": 2021,
+      "journal": "Journal of Sports Sciences",
+      "volume": "39",
+      "issue": "3",
+      "pages": "351-358",
+      "doi": "10.1080/02640414.2020.1822595",
+      "url": "https://doi.org/10.1080/02640414.2020.1822595",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": "Autores não conferidos."
+    },
+    {
+      "id": "singer-2024",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Give it a rest: a systematic review with Bayesian meta-analysis on the effect of inter-set rest interval duration on muscle hypertrophy",
+      "authors": [
+        "Singer A",
+        "Wolf M",
+        "Generoso L",
+        "et al.",
+        "Schoenfeld BJ"
+      ],
+      "year": 2024,
+      "journal": "Frontiers in Sports and Active Living",
+      "volume": "6",
+      "issue": null,
+      "pages": "1429789",
+      "doi": "10.3389/fspor.2024.1429789",
+      "url": "https://doi.org/10.3389/fspor.2024.1429789",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "grgic-2017-descanso",
+      "type": "revisao_sistematica",
+      "organization": null,
+      "title": "The effects of short versus long inter-set rest intervals in resistance training on measures of muscle hypertrophy: A systematic review",
+      "authors": [
+        "Grgic J",
+        "Lazinica B",
+        "Mikulic P",
+        "Krieger JW",
+        "Schoenfeld BJ"
+      ],
+      "year": 2017,
+      "journal": "European Journal of Sport Science",
+      "volume": "17",
+      "issue": "8",
+      "pages": "983-993",
+      "doi": "10.1080/17461391.2017.1340524",
+      "url": "https://doi.org/10.1080/17461391.2017.1340524",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "grgic-2018-descanso",
+      "type": "revisao_sistematica",
+      "organization": null,
+      "title": "Effects of Rest Interval Duration in Resistance Training on Measures of Muscular Strength: A Systematic Review",
+      "authors": [
+        "Grgic J",
+        "Schoenfeld BJ",
+        "Skrepnik M",
+        "Davies TB",
+        "Mikulic P"
+      ],
+      "year": 2018,
+      "journal": "Sports Medicine",
+      "volume": "48",
+      "issue": "1",
+      "pages": "137-151",
+      "doi": "10.1007/s40279-017-0788-x",
+      "url": "https://doi.org/10.1007/s40279-017-0788-x",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "schoenfeld-2017-carga",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Strength and Hypertrophy Adaptations Between Low- vs. High-Load Resistance Training: A Systematic Review and Meta-analysis",
+      "authors": [
+        "Schoenfeld BJ",
+        "Grgic J",
+        "Ogborn D",
+        "Krieger JW"
+      ],
+      "year": 2017,
+      "journal": "Journal of Strength and Conditioning Research",
+      "volume": "31",
+      "issue": "12",
+      "pages": "3508-3523",
+      "doi": "10.1519/JSC.0000000000002200",
+      "url": "https://doi.org/10.1519/JSC.0000000000002200",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "lopez-2021",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Resistance Training Load Effects on Muscle Hypertrophy and Strength Gain: Systematic Review and Network Meta-analysis",
+      "authors": [
+        "Lopez P",
+        "Radaelli R",
+        "Taaffe DR",
+        "et al.",
+        "Pinto RS"
+      ],
+      "year": 2021,
+      "journal": "Medicine & Science in Sports & Exercise",
+      "volume": "53",
+      "issue": "6",
+      "pages": "1206-1216",
+      "doi": "10.1249/MSS.0000000000002585",
+      "url": "https://doi.org/10.1249/MSS.0000000000002585",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": "Corrigenda em 2022 sem mudança nas conclusões (doi:10.1249/MSS.0000000000002838)."
+    },
+    {
+      "id": "refalo-2023",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Influence of Resistance Training Proximity-to-Failure on Skeletal Muscle Hypertrophy: A Systematic Review with Meta-analysis",
+      "authors": [
+        "Refalo MC",
+        "Helms ER",
+        "Trexler ET",
+        "Hamilton DL",
+        "Fyfe JJ"
+      ],
+      "year": 2023,
+      "journal": "Sports Medicine",
+      "volume": "53",
+      "issue": "3",
+      "pages": "649-665",
+      "doi": "10.1007/s40279-022-01784-y",
+      "url": "https://doi.org/10.1007/s40279-022-01784-y",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "robinson-2024",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Exploring the Dose-Response Relationship Between Estimated Resistance Training Proximity to Failure, Strength Gain, and Muscle Hypertrophy: A Series of Meta-Regressions",
+      "authors": [
+        "Robinson ZP",
+        "Pelland JC",
+        "Remmert JF",
+        "Refalo MC",
+        "Jukic I",
+        "Steele J",
+        "Zourdos MC"
+      ],
+      "year": 2024,
+      "journal": "Sports Medicine",
+      "volume": "54",
+      "issue": "9",
+      "pages": null,
+      "doi": null,
+      "url": "https://rke.abertay.ac.uk/en/publications/exploring-the-dose-response-relationship-between-estimated-resist/",
+      "doi_verified": false,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "schoenfeld-2015-duracao",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Effect of Repetition Duration During Resistance Training on Muscle Hypertrophy: A Systematic Review and Meta-Analysis",
+      "authors": [
+        "Schoenfeld BJ",
+        "Ogborn DI",
+        "Krieger JW"
+      ],
+      "year": 2015,
+      "journal": "Sports Medicine",
+      "volume": "45",
+      "issue": "4",
+      "pages": "577-585",
+      "doi": "10.1007/s40279-015-0304-0",
+      "url": "https://doi.org/10.1007/s40279-015-0304-0",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "moesgaard-2022",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Effects of Periodization on Strength and Muscle Hypertrophy in Volume-Equated Resistance Training Programs: A Systematic Review and Meta-analysis",
+      "authors": [
+        "Moesgaard L",
+        "Beck MM",
+        "Christiansen L",
+        "Aagaard P",
+        "Lundbye-Jensen J"
+      ],
+      "year": 2022,
+      "journal": "Sports Medicine",
+      "volume": "52",
+      "issue": "7",
+      "pages": "1647-1666",
+      "doi": "10.1007/s40279-021-01636-1",
+      "url": "https://doi.org/10.1007/s40279-021-01636-1",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "rhea-2003",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "A meta-analysis to determine the dose response for strength development",
+      "authors": [
+        "Rhea MR",
+        "Alvar BA",
+        "Burkett LN",
+        "Ball SD"
+      ],
+      "year": 2003,
+      "journal": "Medicine & Science in Sports & Exercise",
+      "volume": "35",
+      "issue": "3",
+      "pages": "456-464",
+      "doi": "10.1249/01.MSS.0000053727.63505.D4",
+      "url": "https://doi.org/10.1249/01.MSS.0000053727.63505.D4",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "peterson-2005",
+      "type": "revisao_sistematica",
+      "organization": null,
+      "title": "Applications of the dose-response for muscular strength development: a review of meta-analytic efficacy and reliability for designing training prescription",
+      "authors": [
+        "Peterson MD",
+        "Rhea MR",
+        "Alvar BA"
+      ],
+      "year": 2005,
+      "journal": "Journal of Strength and Conditioning Research",
+      "volume": "19",
+      "issue": "4",
+      "pages": "950-958",
+      "doi": "10.1519/R-16874.1",
+      "url": "https://doi.org/10.1519/R-16874.1",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "swinton-2024",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Dose-Response Modelling of Resistance Exercise Across Outcome Domains in Strength and Conditioning: A Meta-analysis",
+      "authors": [
+        "Swinton PA",
+        "Schoenfeld BJ",
+        "Murphy A"
+      ],
+      "year": 2024,
+      "journal": "Sports Medicine",
+      "volume": "54",
+      "issue": "6",
+      "pages": "1579-1594",
+      "doi": "10.1007/s40279-024-02006-3",
+      "url": "https://doi.org/10.1007/s40279-024-02006-3",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "currier-2023",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Resistance training prescription for muscle strength and hypertrophy in healthy adults: a systematic review and Bayesian network meta-analysis",
+      "authors": [
+        "Currier BS",
+        "et al.",
+        "Phillips SM"
+      ],
+      "year": 2023,
+      "journal": "British Journal of Sports Medicine",
+      "volume": null,
+      "issue": null,
+      "pages": null,
+      "doi": null,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10579494/",
+      "doi_verified": false,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "borde-2015",
+      "type": "meta_analise",
+      "organization": null,
+      "title": "Dose-Response Relationships of Resistance Training in Healthy Old Adults: A Systematic Review and Meta-Analysis",
+      "authors": [
+        "Borde R",
+        "Hortobágyi T",
+        "Granacher U"
+      ],
+      "year": 2015,
+      "journal": "Sports Medicine",
+      "volume": "45",
+      "issue": "12",
+      "pages": "1693-1720",
+      "doi": "10.1007/s40279-015-0385-9",
+      "url": "https://doi.org/10.1007/s40279-015-0385-9",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "momma-2022",
+      "type": "meta_analise_coortes",
+      "organization": null,
+      "title": "Muscle-strengthening activities are associated with lower risk and mortality in major non-communicable diseases: a systematic review and meta-analysis of cohort studies",
+      "authors": [
+        "Momma H",
+        "Kawakami R",
+        "Honda T",
+        "Sawada SS"
+      ],
+      "year": 2022,
+      "journal": "British Journal of Sports Medicine",
+      "volume": "56",
+      "issue": "13",
+      "pages": "755-763",
+      "doi": "10.1136/bjsports-2021-105061",
+      "url": "https://doi.org/10.1136/bjsports-2021-105061",
+      "doi_verified": true,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "rantila-2026",
+      "type": "ensaio_clinico",
+      "organization": null,
+      "title": "Exploring the Upper Limits of Resistance Training Volume for Muscle Hypertrophy and Strength in Trained Athletes",
+      "authors": [
+        "Räntilä A",
+        "Ahtiainen JP"
+      ],
+      "year": 2026,
+      "journal": "Journal of Science in Sport and Exercise",
+      "volume": null,
+      "issue": null,
+      "pages": null,
+      "doi": null,
+      "url": "https://jyx.jyu.fi/bitstreams/91cae5f5-7294-4d9b-b963-73609dfa1c89/download",
+      "doi_verified": false,
+      "superseded_by": null,
+      "notes": null
+    },
+    {
+      "id": "nsca-essentials-2016",
+      "type": "livro_texto",
+      "organization": "National Strength and Conditioning Association",
+      "title": "Essentials of Strength Training and Conditioning (4th ed.)",
+      "authors": [
+        "Haff GG",
+        "Triplett NT"
+      ],
+      "year": 2016,
+      "journal": null,
+      "volume": null,
+      "issue": null,
+      "pages": null,
+      "doi": null,
+      "url": null,
+      "doi_verified": false,
+      "superseded_by": null,
+      "notes": null
+    }
+  ],
+  "claims": [
+    {
+      "id": "diretrizes-aerobio-01",
+      "topic": "diretrizes_gerais",
+      "outcomes": [
+        "saude"
+      ],
+      "claim": "Adultos devem fazer de 150 a 300 minutos por semana de atividade aeróbia moderada, ou de 75 a 150 minutos de atividade vigorosa.",
+      "summary": "Recomendação de saúde pública da OMS, repetida pelas diretrizes dos EUA e pelo guia brasileiro. Qualquer quantidade traz algum benefício; mais atividade traz mais benefício.",
+      "recommendation": {
+        "variable": "minutos_aerobio_moderado_por_semana",
+        "min": 150,
+        "max": 300,
+        "unit": "min/semana"
+      },
+      "population": {
+        "description": "Adultos de 18 a 64 anos",
+        "age_groups": [
+          "adultos_18_64"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "consistente",
+        "quality_score": null
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "oms-2020",
+          "role": "primary",
+          "locator": "Tabela 4"
+        },
+        {
+          "source_id": "pag-2018",
+          "role": "supporting",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "guia-br-2021",
+          "role": "supporting",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "ritti-dias-2021",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "diretrizes-fortalecimento-01",
+      "topic": "diretrizes_gerais",
+      "outcomes": [
+        "saude"
+      ],
+      "claim": "Faça atividades de fortalecimento muscular que trabalhem todos os grandes grupos musculares em pelo menos 2 dias por semana.",
+      "summary": "Recomendação mínima de saúde para adultos. Sustenta apenas a frequência de saúde pública, não volume, carga ou séries para hipertrofia.",
+      "recommendation": {
+        "variable": "dias_fortalecimento_por_semana",
+        "min": 2,
+        "max": null,
+        "unit": "dias/semana"
+      },
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "consistente",
+        "quality_score": null
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "oms-2020",
+          "role": "primary",
+          "locator": "Tabela 4"
+        },
+        {
+          "source_id": "pag-2018",
+          "role": "supporting",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "acsm-2026",
+          "role": "supporting",
+          "locator": "Infográfico oficial e Discussão"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "volume-hipertrofia-01",
+      "topic": "volume_semanal",
+      "outcomes": [
+        "hipertrofia"
+      ],
+      "claim": "Para ganhar massa muscular, faça pelo menos 10 séries semanais diretas por grupo muscular.",
+      "summary": "Meta-análises mostram relação dose-resposta entre séries semanais e hipertrofia; o ACSM 2026 adota ≥10 séries por semana como limiar para hipertrofia.",
+      "recommendation": {
+        "variable": "series_semanais_por_grupo_muscular",
+        "min": 10,
+        "max": null,
+        "unit": "séries/semana"
+      },
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "moderada",
+        "quality_score": 50
+      },
+      "limitations": [
+        "Maior parte dos dados vem de iniciantes jovens em programas de 6 a 12 semanas.",
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "schoenfeld-2017-volume",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "acsm-2026",
+          "role": "supporting",
+          "locator": "Tabela 6"
+        },
+        {
+          "source_id": "pelland-2025",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [
+        "oms-2020",
+        "pag-2018",
+        "guia-br-2021"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "volume-retornos-01",
+      "topic": "volume_semanal",
+      "outcomes": [
+        "hipertrofia",
+        "forca"
+      ],
+      "claim": "Aumentar o volume semanal tende a trazer mais resultado, mas cada série extra rende menos que a anterior, sobretudo para força.",
+      "summary": "Meta-regressão de 67 estudos: hipertrofia e força aumentam com o volume, com retornos decrescentes mais acentuados para força.",
+      "recommendation": null,
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [
+        "Séries indiretas contadas como fracionárias (ex.: supino conta parcialmente para tríceps)."
+      ],
+      "evidence": {
+        "strength": "moderada",
+        "quality_score": null
+      },
+      "limitations": [
+        "Dados acima de cerca de 30 séries semanais por músculo são escassos.",
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "pelland-2025",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "schoenfeld-2017-volume",
+          "role": "supporting",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "rantila-2026",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [
+        "acsm-2009"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "volume-forca-01",
+      "topic": "volume_semanal",
+      "outcomes": [
+        "forca"
+      ],
+      "claim": "Para força, 2 a 3 séries por exercício bastam para a maior parte do ganho.",
+      "summary": "O ACSM 2026 associa 2–3 séries por sessão a mais força; meta-análises antigas mostram ganho cerca de 40% maior com múltiplas séries do que com série única.",
+      "recommendation": {
+        "variable": "series_por_exercicio",
+        "min": 2,
+        "max": 3,
+        "unit": "séries/sessão"
+      },
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "consistente",
+        "quality_score": 71
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "acsm-2026",
+          "role": "primary",
+          "locator": "Tabela 6"
+        },
+        {
+          "source_id": "krieger-2009",
+          "role": "supporting",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "ralston-2017",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [
+        "oms-2020"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "volume-minimo-01",
+      "topic": "volume_semanal",
+      "outcomes": [
+        "forca"
+      ],
+      "claim": "Com pouco tempo, uma única série por exercício, de 1 a 3 vezes por semana, ainda aumenta a força.",
+      "summary": "Revisão sistemática em homens treinados: uma série de 6–12 repetições, 1–3 vezes por semana, produziu ganho significativo de 1RM em 8–12 semanas, embora abaixo do máximo.",
+      "recommendation": {
+        "variable": "series_por_exercicio",
+        "min": 1,
+        "max": 1,
+        "unit": "séries/sessão"
+      },
+      "population": {
+        "description": "Homens com experiência em treino resistido",
+        "age_groups": [
+          "adultos_18_64"
+        ],
+        "training_status": [
+          "intermediario",
+          "avancado"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "moderada",
+        "quality_score": null
+      },
+      "limitations": [
+        "Apenas 6 estudos, todos com homens treinados.",
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "androulakis-2020",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "acsm-2026",
+          "role": "supporting",
+          "locator": "Discussão"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "frequencia-padrao-01",
+      "topic": "frequencia",
+      "outcomes": [
+        "hipertrofia",
+        "forca"
+      ],
+      "claim": "Treine cada grande grupo muscular pelo menos 2 vezes por semana.",
+      "summary": "Com volume igualado, 2x/semana superou 1x/semana para hipertrofia; o ACSM 2026 recomenda no mínimo duas sessões semanais.",
+      "recommendation": {
+        "variable": "sessoes_por_grupo_muscular_por_semana",
+        "min": 2,
+        "max": null,
+        "unit": "vezes/semana"
+      },
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "consistente",
+        "quality_score": null
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "schoenfeld-2016-freq",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "acsm-2026",
+          "role": "supporting",
+          "locator": "Tabela 6 e Discussão"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "frequencia-volume-igualado-01",
+      "topic": "frequencia",
+      "outcomes": [
+        "hipertrofia"
+      ],
+      "claim": "Com o mesmo volume semanal, treinar um músculo 1 ou várias vezes por semana gera hipertrofia semelhante.",
+      "summary": "Meta-análises e o ACSM 2026 não encontram diferença de hipertrofia entre frequências quando o volume semanal é igual; a frequência serve para distribuir o volume.",
+      "recommendation": null,
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [
+        "Volume semanal igualado entre as frequências comparadas."
+      ],
+      "evidence": {
+        "strength": "consistente",
+        "quality_score": null
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "schoenfeld-2019-freq",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "acsm-2026",
+          "role": "supporting",
+          "locator": "Tabela 6"
+        },
+        {
+          "source_id": "pelland-2025",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [
+        "schoenfeld-2016-freq"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "frequencia-forca-01",
+      "topic": "frequencia",
+      "outcomes": [
+        "forca"
+      ],
+      "claim": "Praticar um exercício mais vezes por semana ajuda um pouco a ganhar força nele.",
+      "summary": "Mesmo ajustando pelo volume, mais dias por semana aumentaram o ganho de força, com retornos decrescentes.",
+      "recommendation": null,
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "moderada",
+        "quality_score": null
+      },
+      "limitations": [
+        "Grgic 2018 e Ralston 2018 atribuem boa parte do efeito ao volume maior.",
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "pelland-2025",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "grgic-2018-freq",
+          "role": "supporting",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "freq-idosos-2021",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [
+        "acsm-2011"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "descanso-hipertrofia-01",
+      "topic": "descanso",
+      "outcomes": [
+        "hipertrofia"
+      ],
+      "claim": "Descansar mais de 60 segundos entre séries traz uma pequena vantagem para a hipertrofia.",
+      "summary": "Meta-análise bayesiana de 9 estudos: benefício pequeno com descanso >60 s, com muita sobreposição entre faixas.",
+      "recommendation": {
+        "variable": "descanso_entre_series",
+        "min": 60,
+        "max": null,
+        "unit": "s"
+      },
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "limitada",
+        "quality_score": null
+      },
+      "limitations": [
+        "Somente 9 estudos e alta heterogeneidade.",
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "singer-2024",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "grgic-2017-descanso",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [
+        "nsca-essentials-2016"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "descanso-forca-01",
+      "topic": "descanso",
+      "outcomes": [
+        "forca"
+      ],
+      "claim": "Pessoas treinadas devem descansar mais de 2 minutos para maximizar a força; iniciantes ganham bem com 60 a 120 segundos.",
+      "summary": "Revisão sistemática: descanso curto ainda dá ganho robusto, mas descanso >2 min maximiza força em treinados.",
+      "recommendation": {
+        "variable": "descanso_entre_series_treinados",
+        "min": 120,
+        "max": null,
+        "unit": "s"
+      },
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "limitada",
+        "quality_score": null
+      },
+      "limitations": [
+        "O ACSM 2026 não encontrou efeito do descanso (<1 vs >1 min) sobre a força.",
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "grgic-2018-descanso",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "acsm-2009",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [
+        "acsm-2026"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "carga-hipertrofia-01",
+      "topic": "carga",
+      "outcomes": [
+        "hipertrofia"
+      ],
+      "claim": "Cargas leves ou pesadas geram hipertrofia semelhante, desde que a série termine perto da falha.",
+      "summary": "Meta-análises comparando cargas de cerca de 30% a 100% de 1RM encontram hipertrofia semelhante.",
+      "recommendation": {
+        "variable": "carga_percentual_1rm",
+        "min": 30,
+        "max": 100,
+        "unit": "% 1RM"
+      },
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [
+        "Séries levadas até ou perto da falha."
+      ],
+      "evidence": {
+        "strength": "consistente",
+        "quality_score": null
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "lopez-2021",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "schoenfeld-2017-carga",
+          "role": "supporting",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "acsm-2026",
+          "role": "supporting",
+          "locator": "Tabela 6"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "carga-forca-01",
+      "topic": "carga",
+      "outcomes": [
+        "forca"
+      ],
+      "claim": "Para força máxima, inclua trabalho com pelo menos 80% de 1RM (cerca de 8 repetições ou menos).",
+      "summary": "O ACSM 2026 encontra dose-resposta da força a partir de ≥80% de 1RM; meta-análises mostram mais ganho de 1RM com cargas altas.",
+      "recommendation": {
+        "variable": "carga_percentual_1rm",
+        "min": 80,
+        "max": null,
+        "unit": "% 1RM"
+      },
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "consistente",
+        "quality_score": 79
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "acsm-2026",
+          "role": "primary",
+          "locator": "Tabela 6"
+        },
+        {
+          "source_id": "lopez-2021",
+          "role": "supporting",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "rhea-2003",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "falha-opcional-01",
+      "topic": "proximidade_falha",
+      "outcomes": [
+        "hipertrofia",
+        "forca"
+      ],
+      "claim": "Não é necessário treinar até a falha muscular para ter resultado.",
+      "summary": "Treinar até a falha não alterou de forma consistente força ou hipertrofia; a vantagem para hipertrofia é trivial e desaparece com definição estrita de falha.",
+      "recommendation": null,
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "consistente",
+        "quality_score": null
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "acsm-2026",
+          "role": "primary",
+          "locator": "Resultados"
+        },
+        {
+          "source_id": "refalo-2023",
+          "role": "supporting",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "nsca-2019",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "falha-proximidade-01",
+      "topic": "proximidade_falha",
+      "outcomes": [
+        "hipertrofia"
+      ],
+      "claim": "Terminar as séries mais perto da falha tende a favorecer a hipertrofia; para força, isso importa pouco.",
+      "summary": "Meta-regressões com repetições em reserva (RIR) estimadas: força semelhante em ampla faixa de RIR; hipertrofia maior quanto mais perto da falha.",
+      "recommendation": null,
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "limitada",
+        "quality_score": null
+      },
+      "limitations": [
+        "RIR foi estimado a partir das descrições dos estudos; a curva exata é incerta.",
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "robinson-2024",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "refalo-2023",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [
+        "acsm-2026"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "progressao-carga-01",
+      "topic": "progressao",
+      "outcomes": [
+        "forca",
+        "hipertrofia"
+      ],
+      "claim": "Quando fizer 1 a 2 repetições acima do alvo, aumente a carga em 2% a 10%.",
+      "summary": "Regra prática do posicionamento de 2009; a sobrecarga também pode vir de mais repetições, séries ou frequência.",
+      "recommendation": {
+        "variable": "aumento_de_carga",
+        "min": 2,
+        "max": 10,
+        "unit": "%"
+      },
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "consenso_especialistas",
+        "quality_score": null
+      },
+      "limitations": [
+        "Consenso de especialistas; o ACSM 2026 confirma a necessidade de progressão, mas não testa este percentual.",
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "acsm-2009",
+          "role": "primary",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [
+        "schoenfeld-2017-volume",
+        "pelland-2025"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "periodizacao-01",
+      "topic": "periodizacao",
+      "outcomes": [
+        "forca"
+      ],
+      "claim": "Periodizar o treino ajuda um pouco a ganhar força, mas não aumenta a hipertrofia.",
+      "summary": "Com volume igualado, treinos periodizados ganharam mais 1RM; sem efeito na hipertrofia. O ACSM 2026 não considera a periodização complexa necessária.",
+      "recommendation": null,
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [
+        "Volume igualado entre programas periodizados e não periodizados."
+      ],
+      "evidence": {
+        "strength": "moderada",
+        "quality_score": null
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "moesgaard-2022",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "acsm-2026",
+          "role": "supporting",
+          "locator": "Resultados"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "ordem-exercicios-01",
+      "topic": "ordem_exercicios",
+      "outcomes": [
+        "forca"
+      ],
+      "claim": "Faça primeiro o exercício em que você mais quer ganhar força.",
+      "summary": "Exercícios feitos no início da sessão tiveram mais ganho de força; a hipertrofia não mudou.",
+      "recommendation": null,
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "consistente",
+        "quality_score": 88
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "acsm-2026",
+          "role": "primary",
+          "locator": "Tabela 6"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "nivel-intensidade-01",
+      "topic": "nivel_treinamento",
+      "outcomes": [
+        "forca"
+      ],
+      "claim": "Iniciantes ganham força com cargas em torno de 60% de 1RM; praticantes treinados precisam de cerca de 80%.",
+      "summary": "Meta-análise de 140 estudos: ganho máximo de força com 60% de 1RM e 3 dias/semana em não treinados, e com 80% e 2 dias/semana em treinados; 4 séries por músculo nos dois casos.",
+      "recommendation": null,
+      "population": {
+        "description": "Adultos iniciantes e treinados",
+        "age_groups": [
+          "adultos_18_64"
+        ],
+        "training_status": [
+          "iniciante",
+          "intermediario",
+          "avancado"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "limitada",
+        "quality_score": null
+      },
+      "limitations": [
+        "Dados de 2003; o ACSM 2026 e Swinton 2024 encontraram pouco efeito do nível de treinamento.",
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "rhea-2003",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "peterson-2005",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [
+        "acsm-2026"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "nivel-frequencia-01",
+      "topic": "nivel_treinamento",
+      "outcomes": [
+        "forca",
+        "hipertrofia"
+      ],
+      "claim": "Iniciantes podem treinar 2 a 3 vezes por semana; praticantes avançados costumam precisar de mais sessões.",
+      "summary": "Consenso de 2009 por nível (iniciante 2–3, intermediário 3–4, avançado 4–5 dias/semana); meta-análise em rede mostra que mais sessões beneficiam quem já treina.",
+      "recommendation": null,
+      "population": {
+        "description": "Adultos por nível de experiência",
+        "age_groups": [
+          "adultos_18_64"
+        ],
+        "training_status": [
+          "iniciante",
+          "intermediario",
+          "avancado"
+        ]
+      },
+      "applies_when": [
+        "Intermediário: cerca de 6 meses de treino consistente; avançado: anos de treino."
+      ],
+      "evidence": {
+        "strength": "consenso_especialistas",
+        "quality_score": null
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "acsm-2009",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "lopez-2021",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "idosos-prescricao-01",
+      "topic": "idosos",
+      "outcomes": [
+        "forca",
+        "funcao_fisica"
+      ],
+      "claim": "Idosos devem treinar 2 a 3 vezes por semana, com 2 a 3 séries por grupo muscular e cargas de cerca de 70% a 85% de 1RM, incluindo exercícios de potência.",
+      "summary": "Posicionamento da NSCA para idosos; a meta-análise em idosos aponta melhores efeitos com 70–79% de 1RM, 2 sessões/semana e 2–3 séries.",
+      "recommendation": {
+        "variable": "carga_percentual_1rm",
+        "min": 70,
+        "max": 85,
+        "unit": "% 1RM"
+      },
+      "population": {
+        "description": "Idosos saudáveis (65+)",
+        "age_groups": [
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "moderada",
+        "quality_score": null
+      },
+      "limitations": [
+        "Ajustar à tolerância individual; fragilidade e doenças crônicas exigem avaliação.",
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "nsca-2019",
+          "role": "primary",
+          "locator": "Resumo"
+        },
+        {
+          "source_id": "borde-2015",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "idosos-equilibrio-01",
+      "topic": "idosos",
+      "outcomes": [
+        "funcao_fisica",
+        "saude"
+      ],
+      "claim": "Idosos devem incluir atividades de equilíbrio e força em pelo menos 3 dias por semana.",
+      "summary": "A OMS recomenda atividade multicomponente com ênfase em equilíbrio e força para pessoas com 65 anos ou mais.",
+      "recommendation": {
+        "variable": "dias_multicomponente_por_semana",
+        "min": 3,
+        "max": null,
+        "unit": "dias/semana"
+      },
+      "population": {
+        "description": "Idosos saudáveis (65+)",
+        "age_groups": [
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "consistente",
+        "quality_score": null
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "oms-2020",
+          "role": "primary",
+          "locator": "Tabela 4"
+        },
+        {
+          "source_id": "guia-br-2021",
+          "role": "supporting",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "velocidade-execucao-01",
+      "topic": "velocidade_execucao",
+      "outcomes": [
+        "hipertrofia"
+      ],
+      "claim": "Repetições de 0,5 a 8 segundos geram hipertrofia semelhante; evite execução superlenta.",
+      "summary": "Meta-análise: duração da repetição entre 0,5 e 8 s não alterou a hipertrofia; repetições acima de 10 s pareceram inferiores.",
+      "recommendation": {
+        "variable": "duracao_repeticao",
+        "min": 0.5,
+        "max": 8,
+        "unit": "s"
+      },
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "limitada",
+        "quality_score": null
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "schoenfeld-2015-duracao",
+          "role": "primary",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "saude-mortalidade-01",
+      "topic": "saude_seguranca",
+      "outcomes": [
+        "saude"
+      ],
+      "claim": "De 30 a 60 minutos semanais de fortalecimento muscular associam-se a um risco 10% a 20% menor de morte e de doenças crônicas.",
+      "summary": "Meta-análise de coortes: curva em J com redução máxima de risco em ~30–60 min/semana; combinado com aeróbio, risco de mortalidade geral 40% menor.",
+      "recommendation": {
+        "variable": "minutos_fortalecimento_por_semana",
+        "min": 30,
+        "max": 60,
+        "unit": "min/semana"
+      },
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "observacional",
+        "quality_score": null
+      },
+      "limitations": [
+        "Dados observacionais e autorrelatados: associação, não causa. Não afirmar que mais de 60 min faz mal.",
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "momma-2022",
+          "role": "primary",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [
+        "lopez-2021",
+        "schoenfeld-2017-volume"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    },
+    {
+      "id": "saude-triagem-01",
+      "topic": "triagem",
+      "outcomes": [
+        "saude"
+      ],
+      "claim": "Quem tem sintomas ou doença cardiovascular, metabólica ou renal conhecida deve buscar liberação médica antes de começar ou intensificar o treino.",
+      "summary": "A triagem do ACSM considera o nível atual de atividade, sinais ou sintomas e doença conhecida, e a intensidade pretendida.",
+      "recommendation": null,
+      "population": {
+        "description": "Adultos saudáveis",
+        "age_groups": [
+          "adultos_18_64",
+          "idosos_65_mais"
+        ],
+        "training_status": [
+          "todos"
+        ]
+      },
+      "applies_when": [],
+      "evidence": {
+        "strength": "consenso_especialistas",
+        "quality_score": null
+      },
+      "limitations": [
+        "Não usar como prescrição individual ou orientação clínica."
+      ],
+      "sources": [
+        {
+          "source_id": "riebe-2015",
+          "role": "primary",
+          "locator": "Resumo"
+        }
+      ],
+      "do_not_cite": [
+        "oms-2020"
+      ],
+      "review": {
+        "status": "approved",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "notes": null
+      }
+    }
+  ]
+}
